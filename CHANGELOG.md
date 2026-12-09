@@ -1,1 +1,166 @@
 # Decision log — Weather Dashboard (Task 1)
+
+## 2026-12-08 — Kickoff: task overview & theory plan
+
+- **Did:** Reviewed `docs/TASK.md` (features 1–8, points, decision points). Student chose to study theory before planning components. No code written.
+- **Options considered:** Where to start — sketch component plan / study theory first / verify project setup / explore the weather API.
+- **Decision & justification:** Student chose to start with theory (`docs/hooks.md`: useState → useReducer → useEffect → custom hooks).
+- **Concepts explained:** Task scope and the three decision points (useState vs useReducer, custom-hook boundary, test strategy).
+- **TODO:** Read the hooks docs; explain back key concepts; then sketch the component/state plan.
+
+## 2026-12-08 — Theory check: useState & useReducer
+
+- **Did:** Student read the `useState` / `useReducer` docs and explained the concepts back. No code written.
+- **Options considered:** — (comprehension check, not a decision point)
+- **Decision & justification:** — (no decision this step)
+- **Concepts explained:** Student's own words: state is treated as immutable; React compares by reference (`Object.is`), so `push` + `setState(sameArray)` causes no re-render and the item shows up "by surprise" on a later render. A reducer is `(state, action) => newState`; it is pure, so it can be tested without React or the DOM. Coach added: mutation also changes the previous state snapshot.
+- **TODO:** Read `useEffect` (cleanup, race conditions when fetching); then the custom hooks page.
+
+## 2026-12-08 — Theory check: useEffect & cleanup
+
+- **Did:** Student read the `useEffect` docs (fetching data, cleanup) and explained the concepts back. No code written.
+- **Options considered:** — (comprehension check, not a decision point)
+- **Decision & justification:** — (no decision this step)
+- **Concepts explained:** Student's own words: when a stale response arrives late it is a race condition ("Paris" shown with Moscow's data), so requests and timers must be cleaned up or cancelled. An `ignore` flag only discards the result and the request still completes, while `AbortController` actually cancels the request. Cleanup runs before the effect re-runs (deps changed) and on unmount. Coach added: in dev, StrictMode runs mount → cleanup → mount, so missing cleanup shows up as duplicate requests. An aborted `fetch` rejects with `AbortError`, which should not be shown to the user as an error.
+- **TODO:** Read the custom hooks page; then sketch the component/state plan.
+
+## 2026-12-08 — Theory check: custom hooks
+
+- **Did:** Student read "Reusing Logic with Custom Hooks" and explained the concepts back. Theory block complete. No code written.
+- **Options considered:** — (comprehension check, not a decision point)
+- **Decision & justification:** — (no decision this step)
+- **Concepts explained:** Student's own words: a custom hook calls other hooks, so it can hold state, subscribe to external systems and run effects tied to the component lifecycle. A utility function only maps input to output. The `use` prefix is a React convention that lets the linter apply the Rules of Hooks, and it helps readability. Each call creates its own state for the calling component, so state is not shared. Extract logic into a hook when state and effects pile up around it, when it is async, reused in several places, the component grows too big, or you want to test the logic separately from markup. Coach added: a hook shares _logic_, not _state_.
+- **TODO:** Sketch the component/state plan; decision point: `useState` vs `useReducer` for saved locations.
+
+## 2026-12-08 — Component/state plan & state tool for saved locations
+
+- **Did:** Student drafted the architecture. Components: `WeatherPage`, `ErrorBoundary`, `CrashButton`, `SearchBar`, `SearchResult`, `WeatherCard`, `SavedLocations`, `SavedLocationItem`. State: query and units live as local `useState` in `SearchBar` and are lifted out on submit. `WeatherPage` holds search params `{ query, units, requestId }`. `useWeatherSearch` returns `{ status, data, error }` and runs the fetch (geocoding → forecast) in `useEffect`, calling `abort()` in cleanup. `useSavedLocations` combines `useReducer` with `useLocalStorage`. UI: "Loading…" with `role="status"`, Search disabled while loading, and errors with `role="alert"`. No code yet.
+- **Options considered:** `useState` vs `useReducer` for the saved-locations collection. Criteria: how many places change the array; how to prevent impossible states (e.g. `success` without `weather`); how to test the update logic in isolation; how it combines with `useLocalStorage`. Reading: `docs/hooks.md` → Basic Hooks (`useState`), Advanced Hooks (`useReducer`).
+- **Decision & justification:** `useReducer` (a pure reducer on top of `useLocalStorage`). In the student's words: five operations (add, remove, refetch start/success/failure) change the array in one place, status transitions stay under control, and the reducer is tested as a pure function without rendering.
+- **Concepts explained:** —
+- **TODO:** Open questions from review: what `requestId` is for; how reducer state syncs with `useLocalStorage`; what happens to a persisted `loading` status after reload; where the per-item refetch `useEffect` lives and how it cleans up on remove; `tempC` vs imperial units. Decisions still open: Error Boundary placement/fallback, test strategy, and a one-line justification for the custom-hook split (`useWeatherSearch`, `useSavedLocations`).
+
+## 2026-12-08 — End of session: open decision points
+
+- **Did:** Session ended at the student's request (tired). No code written. Reconciled open decision points.
+- **Options considered:** `tempC` meaning given per-location `units`: (a) always Celsius and convert on display, or (b) value in the fetched units despite the field name. Criteria: the "fetch in the selected units" requirement, whether the field name misleads readers, where the conversion lives and how it is tested, what happens if `units` changes. Student rightly pointed out that the spec does not say `tempC` holds Celsius: that reading comes only from the field name.
+- **Decision & justification:**
+  - `tempC` interpretation: Deferred by student. Session ended; revisit next session, or ask the mentor or course chat.
+  - Custom-hook split (`useWeatherSearch`, `useSavedLocations`): Deferred by student. Justification was asked; revisit next session.
+  - Plan review questions 1–4 (`requestId`, reducer ↔ `useLocalStorage` sync, persisted `loading`, per-item refetch effect & cleanup): Deferred by student. Revisit before writing the reducer.
+  - Error Boundary design: Unresolved (not student's call). Not reached this session.
+  - Test strategy: Unresolved (not student's call). Not reached this session.
+- **Concepts explained:** The spec is ambiguous here: Feature 3 asks to fetch "in the selected units", but Feature 4 names the field `tempC`.
+- **TODO:** Next session: answer questions 1–4, decide on `tempC`, then write the reducer and its tests.
+
+## 2026-12-09 — Temperature field: `tempC` → `temp` in fetched units
+
+- **Did:** Resolved the deferred `tempC` question. No code written.
+- **Options considered:** (a) keep `tempC` as always-Celsius and convert on display; (b) store the value in the fetched `units`. Criteria: the "fetch in the selected units" requirement, a misleading field name, where conversion lives and how it is tested, what happens when `units` changes. Reading: `docs/TASK.md` Features 3–4.
+- **Decision & justification:** (b), renaming the field to `temp`: `weather?: { temp: number; code: number; fetchedAt: number }`. In the student's words: the shape is only an example, so store the temperature in the units it was requested in (`units`). Note: TASK.md calls the shape "fixed"; the student should confirm the rename with the mentor or course chat.
+- **Concepts explained:** —
+- **TODO:** Questions 1–4 from the plan review; justify the custom-hook split; then the reducer and its tests.
+
+## 2026-12-09 — Plan review: data flow, refetch, units & custom-hook split
+
+- **Did:** Student answered the deferred plan-review questions and closed the custom-hook-split decision. No code written.
+- **Options considered:** Custom-hook boundary. Criteria: reusability, testability, whether the logic holds its own state and effects. Reading: `docs/hooks.md` → Custom Hooks.
+- **Decision & justification:**
+  - `tempC` → `temp` rename: the student asked in the course chat; mentors confirmed the shape is an example and may be changed.
+  - Refetch units: always the item's own `item.units`, not the current selector value. In the student's words: "it's a property of the location, chosen at search time; it changes only by searching again". `WeatherCard` receives `temp` and `units` as props and calls a pure `formatTemperature(temp, units)`.
+  - Custom-hook split: in the student's words: "`useWeatherSearch` and `useSavedLocations` are two independent pieces of state that differ in almost every respect: one is a single temporary result (`status`, `data`, `error`, `units`), the other is a collection of cities".
+- **Concepts explained:** Student's own words:
+  1. `requestId`: deps are primitives `[query, units]`, so searching "Paris" again with the same units gives equal deps. The effect does not re-run, so there is no request and no loading, and Search does nothing.
+  2. Source of truth: the reducer inside `useSavedLocations`. `useLocalStorage` holds only a copy. The flow is dispatch → reducer → commit → effect `setStored(items)` → `setItem`, one-way from reducer to storage.
+  3. Persisted `loading`: `normalizeStored` turns `loading` into `idle` on read. The item shows the last saved `weather` and `fetchedAt`.
+  4. Refetch effect: lives in `SavedLocationItem`, extracted into `useLocationRefetch(item, dispatch)` and tested separately. Remove drops the item, the component unmounts, cleanup calls `abort()`, and `fetch` rejects with `AbortError`.
+     Coach added: storage → reducer still happens once, as the initial state on load.
+- **TODO:** What triggers the refetch effect, and why do items not all refetch on mount? How is `AbortError` kept out of `dispatch`? Then: action list → reducer + tests (student writes, coach reviews). Still open: Error Boundary design, test strategy.
+
+## 2026-12-09 — Refetch effect: abort handling & trigger
+
+- **Did:** Follow-up questions on `useLocationRefetch`. No code written.
+- **Options considered:** — (comprehension check, not a decision point)
+- **Decision & justification:** — (no decision this step)
+- **Concepts explained:** Student's own words: `catch` checks `signal.aborted` and does not dispatch, so the console stays clean. Even if a dispatch for a removed item did arrive, the reducer would return the same state because that `id` no longer exists. Coach clarified that the spec has no timed auto-refresh: refetch is manual. Feature 6 still requires the request itself to run in `useEffect`, not in the click handler.
+- **TODO:** Student to work out how a Refetch click starts the effect (what is in the deps, what condition gates the request). Then the action list.
+
+## 2026-12-09 — Refetch trigger worked out
+
+- **Did:** Student designed how a Refresh click starts the per-item fetch. No code written.
+- **Options considered:** — (comprehension check, not a decision point)
+- **Decision & justification:** — (design follows from the logged `useReducer` decision)
+- **Concepts explained:** Student's own words: the click calls `dispatch({ type: 'refetchStart', id })`. The reducer creates a new object for that item only, with `status: 'loading'`; that is the only field the click changes. The effect in `useLocationRefetch` runs the request behind the guard `if (status !== 'loading') return;`, so nothing fetches on mount after reload because `normalizeStored` turned `loading` into `idle`. Double click: the button is disabled while loading. A duplicate `refetchStart` for a loading item returns the same `state`, so React sees the same reference and does not re-render. Coach raised: success/failure changes `status` and triggers cleanup, so `abort()` runs on an already finished request.
+- **TODO:** Exact deps of the refetch effect; action list (type, payload, status before → after); then the reducer + tests.
+- **Update (same day):** Deps: student chose separate primitive fields over the whole `item`. In the student's words: "the whole `item` re-runs the effect on any change". Coach added: the reducer gives an item a new reference on every update, and while `loading`, a re-run means cleanup → `abort()` → a fresh request. Cleanup-after-success question still open.
+- **Update (same day):** Cleanup after success: in the student's words, "not a problem, `abort` after `fetch` has finished does nothing". Coach added: this holds because `refetchSuccess` is dispatched only after both `fetch` and `response.json()` have finished.
+
+## 2026-12-09 — Saved-locations reducer: action contract
+
+- **Did:** Student designed the reducer's action contract. No code written.
+- **Options considered:** Edge cases raised by the coach: the status of a newly added city, duplicate cities, and what happens to `weather`/`error` on each transition.
+- **Decision & justification:** Student's contract:
+
+  | type                     | payload                                                           | status                                                    | weather / error                                                                  |
+  | ------------------------ | ----------------------------------------------------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------- |
+  | `add` (new)              | `{ location: { id, name, latitude, longitude, units, weather } }` | — → `success`                                             | weather from the search, no error, prepended                                     |
+  | `add` (duplicate coords) | same                                                              | any → `success`                                           | keeps the old `id`; overwrites name/units/weather; drops error; moves to the top |
+  | `remove`                 | `{ id }`                                                          | any → removed                                             | unknown `id` returns the same state                                              |
+  | `refetchStart`           | `{ id }`                                                          | idle/success/error → `loading`; `loading` stays unchanged | weather kept, error cleared                                                      |
+  | `refetchSuccess`         | `{ id, weather }`                                                 | `loading` → `success`; other statuses unchanged           | weather replaced, error cleared                                                  |
+  | `refetchFailure`         | `{ id, error }`                                                   | `loading` → `error`; other statuses unchanged             | weather kept, error set                                                          |
+
+  In the student's words: added as `success` because the search already fetched the weather and no second request is needed. Old weather stays on screen while loading and after an error: "stale data is more useful than an empty card", marked explicitly ("Updating…", or the error plus data as of `fetchedAt`). Error is cleared on `refetchStart` "so the previous attempt's message doesn't hang during the new one". Duplicate policy (overwrite vs ignore): justification asked.
+
+- **Concepts explained:** Coach noted that `id` and `fetchedAt` are created outside the reducer and passed in the payload, which keeps the reducer pure.
+- **TODO:** One-line reason for the duplicate policy; the interaction of `add` (duplicate) with an in-flight refetch; then the student writes the types, the reducer and its unit tests.
+
+## 2026-12-09 — Duplicate detection key
+
+- **Did:** Decided how `add` detects a duplicate city. No code written.
+- **Options considered:** (a) exact `===` on coordinates; (b) rounding or an epsilon tolerance; (c) an identifier from the geocoding API (changes the `SavedLocation` shape). Criteria: whether coordinates are ever computed or only copied (a JSON round-trip is lossless), whether the API is stable across searches, the risk of merging distinct nearby places, readability in reducer tests. Reading: a live geocoding response (`/v1/search?name=Paris&count=3`).
+- **Decision & justification:** (c), an API identifier. In the student's words: "coordinates may coincide". The student named `country_id`. Coach pointed out that `country_id` identifies the country, not the place: every French city shares it, so Paris and Lyon would collide. The student should verify the right field in the response.
+- **Concepts explained:** Floating-point imprecision comes from arithmetic, not from copying values. `JSON.stringify`/`parse` preserves `number` exactly.
+- **TODO:** Confirm the identifier field; add it to `SavedLocation`; still owed: reason for the overwrite-on-duplicate policy, and the in-flight refetch vs duplicate `add` scenario.
+- **Update (same day):** Student corrected the key to the place's own geocoding `id`. Open: how it relates to `SavedLocation.id` (use it as the id, or keep a separate local id plus a new field).
+- **Update (same day):** Student said the stream of questions was too much without any code. Coach agreed and cut the open items to one that blocks the code (`id` vs geocoding `id`). The other two move into the reducer tests. Student moves to writing code.
+- **Update (same day):** `SavedLocation.id` is the geocoding `id` (option a). In the student's words: "that makes finding a duplicate simpler". As a result, a duplicate `add` keeps the same `id` automatically, and the coach's table row "keeps the old `id`" is now redundant.
+- **TODO:** Student writes the types, the reducer (exhaustive `switch`) and the first tests (`remove`, `refetchStart`); coach reviews.
+
+## 2026-12-09 — Feature 1 audit: project setup
+
+- **Did:** Coach audited the starter against Feature 1. Already in place: Vite `react-ts`, `strict` TypeScript, Oxlint (`no-explicit-any` as an error, `rules-of-hooks`, `exhaustive-deps`), Oxfmt, Husky pre-commit (harness check + `lint` + `format --check`) and pre-push (`test`), Vitest + RTL + `user-event` + jsdom, coverage thresholds of 80/50/50/80. `lint`, `format` and `test` pass. Coach ran `oxfmt` on `CHANGELOG.md` (its own formatting). No feature code changed.
+- **Options considered:** Optional setup changes: (1) ban `@ts-ignore` through a lint rule vs rely on review; (2) pre-commit on the whole project vs only staged files (`lint-staged`), and check vs auto-fix; (3) MSW vs `vi.mock`/`fetch` stubs (part of the test-strategy decision); (4) deploy target and Vite `base` (later).
+- **Decision & justification:**
+  1. Enable `typescript/ban-ts-comment` as an error. In the student's words: "to be completely sure". Coach added the rule to `.oxlintrc.json` and checked it on a temporary file: `@ts-ignore` → lint error. `pnpm lint` stays clean.
+  2. Keep the pre-commit hook as is. In the student's words: "the project is small".
+     3–4. Deferred: they come back with the test-strategy and deploy steps.
+- **Concepts explained:** With default options the rule still allows `@ts-expect-error` when it has a description. Unlike `@ts-ignore`, it fails if the next line has no error.
+- **TODO:** Back to the types, the reducer and the first tests.
+- **Update (same day):** Student committed the rule (`06ac751`).
+
+## 2026-12-09 — Saved-locations reducer: first implementation (review)
+
+- **Did:** Student wrote `src/types/weather.ts` (`Weather` with `temp`, `SavedLocation` with `id: string`, the action union, `NewSavedLocation` with required `weather`), `src/state/savedLocationsReducer.ts` (pure reducer; an `updateItem` helper with a guard that returns the same state; `withoutError`) and 12 tests for `remove` and `refetchStart` (`Object.freeze` to catch mutation, `toBe` checks on references, `it.each` over statuses). Coach review: lint, format and `tsc` are clean; 13/13 tests pass.
+- **Options considered:** Review points: (1) the `default` branch only throws at runtime, so a missing `case` is not a compile error; (2) optionally make `SavedLocationsState` `readonly` so the type forbids mutation and the `as` cast in `makeState` goes away.
+- **Decision & justification:** Pending: the student's call on (1) and (2).
+- **Update (same day):** Student applied both: `default` now calls `assertNever(action)`, and `SavedLocationsState` is `readonly SavedLocation[]`, so the `as` cast is gone. `makeState` now deep-freezes, `weather` included. Student also removed the two "does not mutate" tests, since frozen fixtures make them redundant. Explain-back, in the student's words: "freezing throws a TypeError on any attempt to mutate, so the test fails on its own". Coach added: it throws only in strict mode, and ES modules (and so the test files) are always strict; in sloppy mode the write fails silently. Lint, format and `tsc` are clean; 11/11 tests pass.
+- **Concepts explained:** Exhaustiveness check: `const unhandled: never = action` fails to compile when a union member has no `case`.
+- **TODO:** Where the numeric geocoding `id` becomes a `string`; tests for `add` (new, duplicate, duplicate while `loading`), `refetchSuccess` and `refetchFailure`.
+
+## 2026-12-09 — Reducer tests: add / refetchSuccess / refetchFailure (review)
+
+- **Did:** Student added tests for `add` (new, duplicate with error, duplicate while `loading`), `refetchSuccess` and `refetchFailure` (a transition from `loading`, `it.each` guards over the other statuses, an unknown `id`). On their own initiative they added `units` to the `refetchSuccess` payload and a guard `item.units === action.units`, with a test. Coach review: lint, format and `tsc` are clean; 23/23 tests pass; coverage is 93.9% statements and 92.9% branches.
+- **Options considered:** Review points: (1) `londonFromSearch` is spread from `london`, so it already carries `status: 'success'`. The `add` tests would still pass if the reducer stopped setting the status. A variable passed as an argument gets no excess-property check. (2) The units guard was asked for its justification: which scenario does it cover that the `status === 'loading'` guard plus abort-on-cleanup does not, and why does `refetchFailure` have no such guard?
+- **Decision & justification:** Units guard: justification asked.
+- **Concepts explained:** TypeScript checks excess properties only on fresh object literals, not on variables. A mutation check ("break the code, does a test go red?") tells you whether a test really covers a line.
+- **TODO:** Fix the `add` fixture; answer the units-guard question; then the numeric→string `id` mapping and the next layer (`useLocalStorage` / `useSavedLocations`).
+- **Update (same day):** (1) Fixture fixed: `londonFromSearch` now lists only the `NewSavedLocation` fields, so the `add` tests fail if the reducer stops setting `status`. 23/23 tests pass; lint and `tsc` are clean. (2) Units guard: justification in the student's words. Request A (metric) is in flight; the city is re-saved as imperial and Refetch starts request B (`loading` again). A arrives without being stopped by `abort()`. It passes `status === 'loading'` and writes a metric temperature into an imperial item, which then shows as °F. There is no guard in `refetchFailure` because "an error carries no temperature, so it cannot break the `temp` + `item.units` invariant". Coach raised a remaining edge: a stale failure from A can still turn B's `loading` into `error`, and then B's success is dropped by the status guard. A per-request token would cover both cases. The student's call.
+
+## 2026-12-09 — Stale refetch responses: where they are cut off
+
+- **Did:** Closed the stale-response question. The reducer is done; no code changes this step.
+- **Options considered:** (a) keep it as is: a units guard only in `refetchSuccess`; (b) add a units guard to `refetchFailure` too; (c) a per-request token on the item, checked by both. Criteria: how realistic the scenario is given cleanup, the cost of each option, how easy it is to defend.
+- **Decision & justification:** (a). In the student's words: "late responses are cut off at the source: the effect checks `signal.aborted` in both `then` and `catch`, so after cleanup neither success nor failure is dispatched. The units check in `refetchSuccess` stays as a second safeguard for the invariant `temp` in `item.units`. A late error at worst gives a false message, not wrong data. (b) doesn't cover the same-units case; (c) changes the `SavedLocation` shape and needs a temporary field in storage for something the effect already solves."
+- **Concepts explained:** —
+- **TODO:** When writing `useLocationRefetch`, check `signal.aborted` on both the success and the failure path (the student's own contract). Next: `useLocalStorage`.
