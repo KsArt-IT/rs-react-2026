@@ -10,6 +10,13 @@ export interface Weather {
   fetchedAt: number;
 }
 
+export interface GeoLocation {
+  id: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+}
+
 export interface SavedLocation {
   id: string;
   name: string;

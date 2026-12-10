@@ -1,5 +1,6 @@
 import type { SavedLocation, SavedLocationsState, Status, Units, Weather } from '../types/weather';
 import { STATUSES, UNITS } from '../types/weather';
+import { isFiniteNumber, isRecord } from '../utils/guards';
 
 export function parseSavedLocations(raw: unknown): SavedLocation[] {
   if (!Array.isArray(raw)) {
@@ -38,14 +39,6 @@ export function normalizeStored(items: readonly SavedLocation[]): SavedLocations
     const { error: _previousError, ...rest } = item;
     return { ...rest, status: 'idle' };
   });
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function isFiniteNumber(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value);
 }
 
 function isUnits(value: unknown): value is Units {
