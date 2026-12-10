@@ -164,3 +164,74 @@
 - **Decision & justification:** (a). In the student's words: "late responses are cut off at the source: the effect checks `signal.aborted` in both `then` and `catch`, so after cleanup neither success nor failure is dispatched. The units check in `refetchSuccess` stays as a second safeguard for the invariant `temp` in `item.units`. A late error at worst gives a false message, not wrong data. (b) doesn't cover the same-units case; (c) changes the `SavedLocation` shape and needs a temporary field in storage for something the effect already solves."
 - **Concepts explained:** —
 - **TODO:** When writing `useLocationRefetch`, check `signal.aborted` on both the success and the failure path (the student's own contract). Next: `useLocalStorage`.
+
+## 2026-12-09 — `useLocalStorage` design
+
+- **Did:** Student designed the persistence hook. No code written yet.
+- **Options considered:** Coach asked: the hook's signature; how it handles corrupt JSON and wrong-shape data, and where `normalizeStored` lives; whether storage is read on every render or once. Reading: `docs/hooks.md` → Custom Hooks; `useState` → "Avoiding recreating the initial state".
+- **Decision & justification:** In the student's words:
+  - Signature: `const [value, setValue] = useLocalStorage<T>(key, initialValue, parse)`.
+  - Invalid JSON or a missing key: `JSON.parse` runs inside `try/catch`, and on error the hook returns `initialValue`.
+  - Wrong shape: "the generic hook doesn't know what the right shape is, so a `parse(unknown) => T` passed in from outside checks it".
+  - Everything weather-specific lives outside, in `state/savedLocationsStorage.ts`. `useSavedLocations` passes `parse`, which filters out invalid items via `isSavedLocation`, and `normalizeStored` (`loading`/`error` → `idle`) as the `init` of `useReducer`. "`parse` decides whether the stored data can be trusted; `normalizeStored` decides what state the app starts in."
+  - Storage is read once, on the first render, through a lazy initializer `useState(() => read(key))`.
+- **Concepts explained:** Coach pointed out two things to handle while writing: `setItem` can throw too (quota exceeded, private mode), and the console must stay clean; and whether the hook needs its own `useState` copy when the reducer is the source of truth.
+- **TODO:** Student writes `useLocalStorage` and `savedLocationsStorage.ts`. Test-strategy decision (how to test a hook, what is behavior and what is detail) comes with the hook's tests.
+- **Update (same day):** Student committed the reducer and its tests (`70e4927`, `b8e7872`, `ea9c8f7`).
+
+## 2026-12-09 — `useLocalStorage` & storage helpers (review)
+
+- **Did:** Student wrote `src/hooks/useLocalStorage.ts` and `src/state/savedLocationsStorage.ts`, and turned `Units`/`Status` into `as const` arrays (`UNITS`, `STATUSES`) with derived types, used for runtime checks. The hook returns `{ initialValue, save }` and no longer `[value, setValue]`. It reads once through a lazy `useState`, `readStorage` catches a missing key, bad JSON and `parse` errors by returning `fallback`, and `save` swallows `setItem` errors. In the storage helpers, `parseSavedLocations` filters through the `isSavedLocation` type guard and drops duplicate ids, and `normalizeStored` maps `loading`/`error` → `idle` without `error`. Coach review: lint, format and `tsc` are clean; 23/23 tests pass.
+- **Options considered:** Review points: (1) the API change from `[value, setValue]` to `{ initialValue, save }`: justification asked; (2) the empty `catch {}` in `save` loses data silently: is that acceptable, or should the caller learn about it; (3) `initialValue` is read once per mount, so a changed `key` is not re-read (a limit of a generic hook).
+- **Decision & justification:** In the student's words:
+  1. `{ initialValue, save }` instead of `[value, setValue]`: "a `useState`-style pair promises that `value` is always current, but the source of truth is the reducer. After the first render `useReducer` ignores `initialArg`, so the hook's `value` would become a copy that nobody reads. Anyone who took `value` instead of `items` would get data that disagrees with the reducer. This way there is one copy of the data instead of two, and one render per action instead of two."
+  2. Swallowed `setItem` error: kept on purpose with a comment ("quota exceeded or storage unavailable: keep working in memory"). The student accepts a silent loss of persistence.
+  3. `key` is fixed at mount (`useState(key)`), so later changes are ignored.
+- **Concepts explained:** —
+- **TODO:** Test-strategy decision; then tests for `useLocalStorage` and `savedLocationsStorage`.
+
+## 2026-12-09 — Test strategy: `useLocalStorage` & storage helpers
+
+- **Did:** Student wrote a test plan for the persistence layer. Tests not written yet.
+- **Options considered:** Hook: (a) `renderHook`, (b) a hand-written test component, (c) only indirectly through `useSavedLocations`/components. Storage: (a) real jsdom storage, (b) full mock via `vi.spyOn(Storage.prototype, …)`, (c) real storage with mocks only for failures. Do pure helpers need React? Criteria: contract vs implementation, how to reproduce edge cases, isolation, branch coverage. Reading: `docs/README.md` → Testing strategy (Vitest, RTL `renderHook`, `vi.spyOn`).
+- **Decision & justification:** In the student's words:
+  - **Hook: (a) `renderHook`.** "The test calls the hook the way its caller does. (b) is the same with extra noise; (c) can't reproduce quota or bad JSON precisely."
+  - **Storage: (c), the real jsdom storage, mocked only for errors.** "The test checks the result (`getItem` after `save`), not which methods were called; a full mock would test the implementation."
+  - **Storage helpers:** no React. They are pure functions, tested like the reducer: input → output.
+  - **Hook contract to test:** `initialValue` is `fallback` when the key is missing, the JSON is bad or `parse` throws, and `parse(data)` otherwise. `parse` receives parsed JSON, not a string. `save` writes `JSON.stringify(value)`. `save` keeps the same reference across rerenders, because effect deps rely on it. Storage is read once: change the storage, rerender, `initialValue` stays the same. The key is fixed at mount. A `setItem` error doesn't escape and `console.error` is not called.
+  - **Implementation details, not tested:** the two `useState`s, `useCallback`, call counts of `getItem`/`parse`. "If I replace `useState` with `useRef`, all these tests must stay green."
+  - **Edge cases:** bad JSON is seeded before `renderHook`. A foreign shape is a throwing `parse` in hook tests; the real shapes are tested in `parseSavedLocations`. Quota and unavailable storage are simulated with `vi.spyOn(Storage.prototype, 'setItem' | 'getItem')` throwing a `DOMException`.
+  - **Isolation:** `localStorage.clear()` in `beforeEach`, `vi.restoreAllMocks()` in `afterEach`; RTL auto-cleanup; frozen inputs.
+  - **Coverage:** every `readStorage`/`save` branch. In `isSavedLocation`, `it.each` breaks one field at a time, because v8 counts each `&&` operand as a branch. NaN/Infinity can't come from JSON, so they are tested by calling the exported guard directly. `parseSavedLocations`: not an array, an invalid item, a duplicate id, valid items. `normalizeStored`: `loading`/`error` → `idle` without `error`; `idle`/`success` return the same object (`toBe`).
+- **Concepts explained:** —
+- **TODO:** Student writes the tests; coach reviews.
+
+## 2026-12-09 — Persistence tests (review)
+
+- **Did:** Student wrote `src/hooks/useLocalStorage.test.ts` and `src/state/savedLocationsStorage.test.ts` following the logged strategy. Hook tests use `renderHook` with real jsdom storage: a missing key; bad JSON, `parse` rejection and an unreadable storage give the fallback; a value read once; `save` writes JSON; `save` keeps its reference across rerenders; the key fixed at mount; a failing write neither throws nor logs. Storage-helper tests use plain unit tests with `it.each` accept/reject tables, ordering and duplicate-id rules in `parseSavedLocations`, and `normalizeStored` returning the same object for `idle`/`success`. Coach review: lint, format and `tsc` are clean; 59/59 tests pass. Coverage: 97.1% statements, 97.8% branches, 96.8% functions, 96.8% lines; `useLocalStorage` and `savedLocationsStorage` at 100%. The only uncovered code is the reducer's `assertNever` branch, unreachable by design.
+- **Options considered:** — (implementation of the logged test strategy)
+- **Decision & justification:** — (follows the logged strategy)
+- **Concepts explained:** The test "`parse` receives parsed JSON" is covered implicitly: `parseNumber` would reject the string `'1'`.
+- **TODO:** Commit; next layer: `useSavedLocations` (the reducer, `useLocalStorage` and the sync effect).
+
+## 2026-12-09 — End of session: open decision points
+
+- **Did:** Session ended at the student's request. Done today: the `temp` field, the reducer with tests, `ban-ts-comment`, `useLocalStorage` and storage helpers with tests (59 tests; coverage ~97%). The persistence layer (`useLocalStorage`, storage helpers, their tests, the `UNITS`/`STATUSES` change) is not committed yet. Reconciled the decision points.
+- **Options considered:** —
+- **Decision & justification:**
+  - `useState` vs `useReducer`: decided (`useReducer`), logged 2026-12-08.
+  - Custom-hook boundary: decided (`useWeatherSearch` / `useSavedLocations` split; `useLocalStorage` API `{ initialValue, save }`), logged today.
+  - Test strategy, persistence layer: decided today. Network mocking (MSW vs `vi` stubs) and component tests: Unresolved (not student's call). Not reached yet.
+  - `useEffect` correctness: refetch effect designed (status-gated, abort in cleanup, `signal.aborted` checked on both paths); the search effect is not implemented yet. Unresolved (not student's call). Not reached in code.
+  - Error Boundary design: Unresolved (not student's call). Not reached.
+  - Deploy target: Deferred by student. Revisit at the end.
+- **Concepts explained:** —
+- **TODO:** Next session: commit the persistence layer; `useSavedLocations`, starting with the open question of what the sync effect writes on the first render.
+
+## 2026-12-10 — Session start: `useSavedLocations`
+
+- **Did:** Resumed from the 2026-12-09 log. The persistence layer is still uncommitted; the student commits it. Next layer: `useSavedLocations` (`useReducer` + `useLocalStorage` + a sync effect). No code written.
+- **Options considered:** —
+- **Decision & justification:** — (no decision this step)
+- **Concepts explained:** —
+- **TODO:** Commit the persistence layer. Answer: what does the sync effect write on the first render, and is that a problem?
