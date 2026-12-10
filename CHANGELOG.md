@@ -235,3 +235,30 @@
 - **Decision & justification:** — (no decision this step)
 - **Concepts explained:** —
 - **TODO:** Commit the persistence layer. Answer: what does the sync effect write on the first render, and is that a problem?
+- **Update (same day):** Student committed the persistence layer (`d878a73`, `bae43fc`, `1a77d1b`).
+
+## 2026-12-10 — Sync effect on the first render
+
+- **Did:** Student analysed what `useEffect(() => save(items), [items, save])` writes right after mount. No code written.
+- **Options considered:** Three storage cases: valid `success` items; a `loading` item plus a broken item; a missing key.
+- **Decision & justification:** Keep the write on mount. In the student's words: "the effect writes `normalizeStored(parseSavedLocations(storage))` once after mount. It's harmless and even useful: normalization happens on every load anyway, and the write saves its result, so the storage doesn't collect garbage." Cases: (1) the same content again; (2) the broken item is dropped for good and `loading` becomes `idle`: "the storage repairs itself"; (3) `[]`: the key is created on the first visit, though the user did nothing.
+- **Concepts explained:** Coach added: (a) self-repair also means silent data loss. If a later version changes the `SavedLocation` shape, the old items fail `isSavedLocation` and get wiped on the first load, so a shape change would need a migration or a versioned key. (b) In dev, StrictMode runs the effect twice on mount. That is harmless because the write is idempotent (same `items`, same JSON).
+- **TODO:** Decide the return shape of `useSavedLocations`.
+
+## 2026-12-10 — `useSavedLocations` return shape
+
+- **Did:** Student chose the hook's public API. No code written.
+- **Options considered:** (a) `{ items, dispatch }`; (b) `{ items, … }` with named functions hiding `dispatch`; (c) a mix (named `add`/`remove` plus raw `dispatch` for `useLocationRefetch`). Criteria: where `id`/`fetchedAt` are created, what components know about action types and payloads, reference stability in effect deps, what the hook test checks, the `useLocationRefetch` signature. Reading: `docs/hooks.md` → Custom Hooks; React docs `useReducer`.
+- **Decision & justification:** (b): `useSavedLocations` returns `{ items, actions }`, where `actions` is a stable object `{ add, remove, startRefetch, completeRefetch, failRefetch }`. In the student's words: "components and `useLocationRefetch` know neither the action strings nor the payload shape; the reducer's internals are hidden in one hook; the hook test checks behavior, and the action format is already covered by the reducer tests." Where the data comes from: `id` comes from geocoding, and `toSavedLocation(result)` maps a search result to `NewSavedLocation`. `fetchedAt: Date.now()` is set by `fetchCurrentWeather` when the response arrives, the same way for search and refetch.
+- **Concepts explained:** —
+- **TODO:** How `actions` stays the same reference across renders; `useLocationRefetch` now takes `actions` (or single callbacks) instead of `dispatch`; the numeric geocoding `id` → `string` conversion belongs in `toSavedLocation`. Student writes `useSavedLocations` and its tests; coach reviews.
+
+## 2026-12-10 — `useSavedLocations` (review)
+
+- **Did:** Student wrote `src/hooks/useSavedLocations.ts`: `useLocalStorage` with `parseSavedLocations`, then `useReducer` with `normalizeStored` as `init`, a sync effect `save(items)`, and `actions` built with `useMemo(…, [])` over `dispatch`. They also added `SavedLocationsActions` to `src/types/weather.ts` and `SAVED_LOCATIONS_KEY` in `src/constants/storageKeys.ts`. Tests (`renderHook` + real jsdom storage) cover: an empty start writes `[]`; restore normalizes and writes back the cleaned list; each action wired once; `actions` keeps its reference after a change; changes survive a remount. Coach review: lint, format and `tsc` are clean; 67/67 tests pass; coverage is 97.6% statements and 97.8% branches. The only uncovered code is the reducer's `assertNever`, unreachable by design.
+- **Options considered:** Review points: (1) `useMemo` is documented as a performance hint, not a guarantee ("React may throw away the cache"), yet `actions` stability is part of the hook's contract because effect deps rely on it. Alternatives: `useMemo`, a lazy `useState(() => …)`, `useRef`. The student's call. (2) The test "loading, then success" asserts only the final state, so the name promises more than it checks: either assert `loading` in between or rename it.
+- **Decision & justification:** Pending: the student's call on (1) and (2).
+- **Concepts explained:** `dispatch` from `useReducer` is stable, which is why `[]` deps pass `exhaustive-deps`.
+- **TODO:** Answer (1) and (2); commit; next: `useLocationRefetch` with the new `actions` signature.
+- **Update (same day):** (1) Student switched `actions` to a lazy `useState(() => ({ … }))`. In the student's words: "a lazy `useState` guarantees the same reference for the whole life of the component, while `useMemo` only promises it, and that stability is part of the contract. If the reference changed, the effect in `useLocationRefetch` would run cleanup, `abort()` would cut off the current request, and the `loading` status would start it again." Lint and `tsc` are clean; hook tests pass. (2) The "loading, then success" test: answer still owed.
+- **Update (same day):** (2) Student ran the mutation check: with `startRefetch` replaced by `() => {}`, the item stays `success`, the reducer accepts a response only in `loading`, and the test goes red. But the failure points at `completeRefetch`. Chose an explicit check over renaming. In the student's words: "now the test fails right at the cause, `expected 'success' to be 'loading'`, straight after `startRefetch`." Both refetch tests now assert `loading` between the steps. Lint, format and `tsc` are clean; 67/67 tests pass. `startRefetch` restored.
