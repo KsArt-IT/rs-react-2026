@@ -1,6 +1,7 @@
 import { FORECAST_URL, GEOCODING_URL, TEMPERATURE_UNIT } from '../constants/api';
 import { NETWORK_ERROR, SERVICE_ERROR } from '../constants/messages';
 import type { GeoLocation, Units, Weather } from '../types/weather';
+import { UserFacingError } from '../utils/errors';
 import { isFiniteNumber, isRecord } from '../utils/guards';
 
 export async function geocodeCity(name: string, signal: AbortSignal): Promise<GeoLocation | null> {
@@ -61,11 +62,11 @@ async function fetchJson(url: string, signal: AbortSignal): Promise<unknown> {
     response = await fetch(url, { signal });
   } catch (error) {
     signal.throwIfAborted();
-    throw new Error(NETWORK_ERROR, { cause: error });
+    throw new UserFacingError(NETWORK_ERROR, { cause: error });
   }
 
   if (!response.ok) {
-    throw new Error(SERVICE_ERROR);
+    throw new UserFacingError(SERVICE_ERROR);
   }
 
   try {
@@ -73,12 +74,14 @@ async function fetchJson(url: string, signal: AbortSignal): Promise<unknown> {
     return data;
   } catch (error) {
     signal.throwIfAborted();
-    throw new Error(error instanceof SyntaxError ? SERVICE_ERROR : NETWORK_ERROR, { cause: error });
+    throw new UserFacingError(error instanceof SyntaxError ? SERVICE_ERROR : NETWORK_ERROR, {
+      cause: error,
+    });
   }
 }
 
 function invalidResponse(): never {
-  throw new Error(SERVICE_ERROR);
+  throw new UserFacingError(SERVICE_ERROR);
 }
 
 function toGeoLocation(value: unknown): GeoLocation {
