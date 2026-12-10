@@ -1,5 +1,6 @@
 import type { MockInstance } from 'vitest';
 import { NETWORK_ERROR, SERVICE_ERROR } from '../constants/messages';
+import { UserFacingError } from '../utils/errors';
 import { fetchCurrentWeather, geocodeCity } from './weather';
 
 const NOW = 1_700_000_000_000;
@@ -83,13 +84,17 @@ describe('geocodeCity: errors', () => {
   ])('rejects with the service error for %s', async (_case, body) => {
     fetchMock.mockResolvedValue(jsonResponse(body));
 
-    await expect(geocodeCity('London', signal())).rejects.toThrow(SERVICE_ERROR);
+    await expect(geocodeCity('London', signal())).rejects.toThrow(
+      new UserFacingError(SERVICE_ERROR),
+    );
   });
 
   it('rejects with the network error when there is no response', async () => {
     fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
 
-    await expect(geocodeCity('London', signal())).rejects.toThrow(NETWORK_ERROR);
+    await expect(geocodeCity('London', signal())).rejects.toThrow(
+      new UserFacingError(NETWORK_ERROR),
+    );
   });
 });
 
@@ -142,7 +147,7 @@ describe('fetchCurrentWeather: errors', () => {
     fetchMock.mockResolvedValue(jsonResponse(body));
 
     await expect(fetchCurrentWeather(51.50853, -0.12574, 'metric', signal())).rejects.toThrow(
-      SERVICE_ERROR,
+      new UserFacingError(SERVICE_ERROR),
     );
   });
 });
@@ -151,7 +156,9 @@ describe('request errors (shared by both requests)', () => {
   it('rejects with the service error for an HTTP error status', async () => {
     fetchMock.mockResolvedValue(jsonResponse(currentWeather, 500));
 
-    await expect(fetchCurrentWeather(1, 1, 'metric', signal())).rejects.toThrow(SERVICE_ERROR);
+    await expect(fetchCurrentWeather(1, 1, 'metric', signal())).rejects.toThrow(
+      new UserFacingError(SERVICE_ERROR),
+    );
   });
 
   it('rejects with the network error when there is no response, keeping the cause', async () => {
@@ -159,6 +166,7 @@ describe('request errors (shared by both requests)', () => {
     fetchMock.mockRejectedValue(offline);
 
     await expect(fetchCurrentWeather(1, 1, 'metric', signal())).rejects.toMatchObject({
+      name: 'UserFacingError',
       message: NETWORK_ERROR,
       cause: offline,
     });
@@ -167,13 +175,17 @@ describe('request errors (shared by both requests)', () => {
   it('rejects with the service error for invalid JSON', async () => {
     fetchMock.mockResolvedValue(new Response('{broken'));
 
-    await expect(fetchCurrentWeather(1, 1, 'metric', signal())).rejects.toThrow(SERVICE_ERROR);
+    await expect(fetchCurrentWeather(1, 1, 'metric', signal())).rejects.toThrow(
+      new UserFacingError(SERVICE_ERROR),
+    );
   });
 
   it('rejects with the network error when the connection drops while reading the body', async () => {
     fetchMock.mockResolvedValue(responseWithFailingBody(new TypeError('network error')));
 
-    await expect(fetchCurrentWeather(1, 1, 'metric', signal())).rejects.toThrow(NETWORK_ERROR);
+    await expect(fetchCurrentWeather(1, 1, 'metric', signal())).rejects.toThrow(
+      new UserFacingError(NETWORK_ERROR),
+    );
   });
 });
 
