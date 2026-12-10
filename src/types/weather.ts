@@ -36,3 +36,11 @@ export type NewSavedLocation = Pick<
 > & {
   weather: Weather;
 };
+
+export interface SavedLocationsActions {
+  add: (location: NewSavedLocation) => void;
+  remove: (id: string) => void;
+  startRefetch: (id: string) => void;
+  completeRefetch: (id: string, units: Units, weather: Weather) => void;
+  failRefetch: (id: string, error: string) => void;
+}
