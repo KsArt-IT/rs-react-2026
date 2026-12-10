@@ -1,5 +1,8 @@
-export type Units = 'metric' | 'imperial';
-export type Status = 'idle' | 'loading' | 'success' | 'error';
+export const UNITS = ['metric', 'imperial'] as const;
+export type Units = (typeof UNITS)[number];
+
+export const STATUSES = ['idle', 'loading', 'success', 'error'] as const;
+export type Status = (typeof STATUSES)[number];
 
 export interface Weather {
   temp: number;
