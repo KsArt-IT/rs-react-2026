@@ -1,4 +1,5 @@
 import type { SavedLocation, SavedLocationsAction, SavedLocationsState } from '../types/weather';
+import { assertNever } from '../utils/assertNever';
 
 export function savedLocationsReducer(
   state: SavedLocationsState,
@@ -74,8 +75,4 @@ function updateItem(
 function withoutError(item: SavedLocation): SavedLocation {
   const { error: _removed, ...rest } = item;
   return rest;
-}
-
-function assertNever(value: never): never {
-  throw new Error(`Unhandled action: ${JSON.stringify(value)}`);
 }
