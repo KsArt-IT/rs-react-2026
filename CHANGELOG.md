@@ -455,3 +455,23 @@
 - **Concepts explained:** —
 - **TODO:** Answer the guard question; commit; next: `SavedLocations` / `SavedLocationItem` (with `useLocationRefetch`) and the saved-list section boundary.
 - **Update (same day):** Guard in `handleSubmit`: remove it. In the student's words: "the user can't reach this check: with the submit button disabled, Enter doesn't submit the form (implicit submission per the HTML spec), so the branch is dead; the only protection is `disabled`. Even if `onSearch('')` were called, nothing breaks: `WeatherPage` gets `query: ''`, the hook returns `idle` and sends no request, it only silently hides the current result." The test "disables Search and ignores Enter while the city is empty" keeps covering this behavior.
+
+## 2026-12-11 — Saved list: `SavedLocations` & `SavedLocationItem` (review)
+
+- **Did:**
+  - Student removed the dead guard in `SearchBar.handleSubmit` (per the logged decision).
+  - New components:
+    - `SavedLocations`: an empty-state text, or a `<ul>` with `key={item.id}`.
+    - `SavedLocationItem`: calls `useLocationRefetch(item, actions)`; shows a `WeatherCard`, or an `article` with "No weather yet. Press Refresh." when there is no `weather`; an always-rendered `<output>` with "Refreshing…" while loading; an error `role="alert"` under the old weather. Refresh (disabled while loading) calls `startRefetch`; Remove calls `remove`; buttons are named "Refresh {city}" / "Remove {city}".
+    - `WeatherPage`: renders the "Saved cities" section with its own `ErrorBoundary` (`SAVED_SECTION_ERROR`).
+  - The isolation test is now two files, one per mocked section: `WeatherPage.searchCrash.test.tsx` and `WeatherPage.savedCrash.test.tsx` (the same principle as the logged decision: one mocked component per file).
+  - New tests:
+    - `SavedLocationItem`: old weather plus "Refreshing…" with Refresh disabled; the error alert under the old weather; no weather; a click starts a refetch without a request of its own; success calls `completeRefetch`; Remove.
+    - `SavedLocations`: the empty state; the list order.
+    - `WeatherPage`, saved cities: Save shows the city in the list; no request on mount, even for a stored `loading` item; a refresh sends one request even on a double click, keeps the old weather and then shows the new one; a failed refresh keeps the weather and shows the alert; removing the city above keeps another city's running refresh (not aborted); removing a city mid-refresh aborts it, and the late answer changes nothing and logs nothing.
+  - Coach review: lint, format and `tsc` are clean; 173/173 tests pass with no stderr; coverage is 99.2% statements and 97.6% branches. The only uncovered branch is in `SearchBar` line 41, the `UNITS.find` guard.
+- **Options considered:** Review point (explain-back): what does the test "removing the city above keeps another city's running refresh" protect, and which one-line change in the code would turn it red?
+- **Decision & justification:** — (implements logged decisions)
+- **Concepts explained:** —
+- **TODO:** Explain-back answer; commit; then a final check against TASK.md (features 1–8, styling, deploy, which is still deferred).
+- **Update (same day):** Explain-back, in the student's words: (1) "it protects against a double request: removing another city must neither restart nor cancel a Refresh already running." (2) "Replace `key={item.id}` with `key={index}`. After Berlin is removed, Paris moves to index 0 and React gives its data to the instance that used to show Berlin, while Paris's instance at index 1 unmounts. Its cleanup calls `abort()` on the running request. In the former Berlin instance the effect deps change (`id`, coordinates) while `status` is already `loading`, so the effect runs again and sends a second request." Coach confirmed: both assertions (`toHaveBeenCalledOnce`, `aborted === false`) would go red.
