@@ -427,3 +427,31 @@
 - **Concepts explained:** —
 - **TODO:** Answer (1); commit; next: the component-test strategy and the search UI.
 - **Update (same day):** (1) In the student's words: "there will be three boundaries but one component. The outer one shows a generic text; the section ones name their part ('Couldn't show the search result', 'Couldn't show saved cities'). With the string hard-coded, I'd need three identical classes, and class components beyond the single boundary are not allowed."
+
+## 2026-12-11 — Test strategy: components
+
+- **Did:** Student chose how component tests replace their dependencies. No code written.
+- **Options considered:** (a) `vi.mock('../api/weather')`, with the real components and hooks; (b) `vi.mock` of `useWeatherSearch` returning a prepared `SearchState`; (c) `vi.spyOn(globalThis, 'fetch')`. Criteria: what the test really checks (the user flow vs markup per status); which tests break when the hook's internals change but the behavior doesn't; overlap with the hook and API tests; how to show "Loading…" while a request hangs (`deferred()`). Reading: `docs/README.md` → Testing; RTL Guiding Principles, "Which query should I use?".
+- **Decision & justification:** In the student's words:
+  - **`SearchResult`: no mocks.** "It gets `state` as a prop, so I test it by rendering each of the five statuses."
+  - **`WeatherPage`: (a), `vi.mock('../api/weather')` with `deferred()`.** "The real chain 'input → submit → Searching… → result or error → Save → list' is checked the way the user sees it, through `getByRole`, and the test doesn't break when the hook is reworked. (b) would check only markup already covered by the `SearchResult` tests; (c) would repeat the HTTP parsing already covered by the API tests."
+- **Concepts explained:** —
+- **TODO:** How the section-isolation test (a throwing `SearchResult`) fits with `vi.mock` being hoisted and file-scoped; then the student writes `SearchBar`, `SearchResult`, `WeatherPage`.
+- **Update (same day):** Section-isolation test. Options: (a) a separate file; (b) one file with a `vi.mock` factory switching between `vi.importActual` and a throwing component by a flag; (c) no mock, data that makes the real `SearchResult` crash. Reading: Vitest `vi.mock` (hoisting), `vi.importActual`. Decision: (a), `WeatherPage.isolation.test.tsx`. In the student's words: "each file runs exactly one `SearchResult`, and that's visible from the file header; the mock can't leak into other tests because Vitest isolates modules per file. (c) is out: after validation in the API and `parseSavedLocations` there should be no 'killer data', and any found must be fixed, not used."
+
+## 2026-12-11 — Search UI: `SearchBar`, `SearchResult`, `WeatherCard`, `WeatherPage` (review)
+
+- **Did:** Student wrote:
+  - `SearchBar`: a `<search>` + `<form>` with a controlled `input` and units `select`, both on local `useState`. Units are narrowed with `UNITS.find` instead of an `as` cast. `onSearch(trimmedQuery, units)` runs only on submit. Search is disabled while loading or while the query is blank.
+  - `SearchResult`: always renders an `<output>` (implicit `role="status"`) for "Searching…" and "not found"; the error goes into `role="alert"`; `success` shows a `WeatherCard` plus Save (`actions.add`). The `switch` ends with `assertNever`.
+  - `WeatherCard`: an `article` named by the city, `formatTemperature`, `describeWeather`, and a `<time dateTime>`.
+  - `WeatherPage`: `searchParams` with `requestId`, `useWeatherSearch`, `useSavedLocations` and the search-section `ErrorBoundary`. The saved list is not rendered yet.
+  - `App`: the outer `ErrorBoundary` with `UNKNOWN_ERROR` around `WeatherPage`.
+  - Also: `assertNever` moved to `utils` and reused; `constants/units.ts`; message helpers in `messages.ts`.
+  - Tests follow the logged strategy: `SearchResult` renders each of the five statuses; `WeatherPage` uses `vi.mock('../../api/weather')` with `deferred()` (no request on mount; progress, Search disabled, the result in the chosen units; a repeat search sends a new request; Save writes the item to storage); `WeatherPage.isolation.test.tsx` checks the section fallback while search keeps working; `App` checks the crash demo and "Try again".
+  - Coach review: lint, format and `tsc` are clean; 158/158 tests pass; coverage is 99.1% statements and 96.6% branches. Uncovered branches: `SearchBar` lines 20 and 43 (the `false` sides of the two guards) and `SearchResult`'s `assertNever` (unreachable by design).
+- **Options considered:** Review point: the guard `if (trimmedQuery !== '')` in `handleSubmit`. Can the UI reach it, given that the Search button is disabled for a blank query? Keep it or remove it? Asked.
+- **Decision & justification:** Pending: the student's call.
+- **Concepts explained:** —
+- **TODO:** Answer the guard question; commit; next: `SavedLocations` / `SavedLocationItem` (with `useLocationRefetch`) and the saved-list section boundary.
+- **Update (same day):** Guard in `handleSubmit`: remove it. In the student's words: "the user can't reach this check: with the submit button disabled, Enter doesn't submit the form (implicit submission per the HTML spec), so the branch is dead; the only protection is `disabled`. Even if `onSearch('')` were called, nothing breaks: `WeatherPage` gets `query: ''`, the hook returns `idle` and sends no request, it only silently hides the current result." The test "disables Search and ignores Enter while the city is empty" keeps covering this behavior.
