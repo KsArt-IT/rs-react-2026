@@ -351,3 +351,79 @@
 - **Concepts explained:** —
 - **TODO:** Explain-back: why `loading` is derived during render instead of being set at the start of the effect. The reason for `NewSavedLocation` is still owed (not blocking). Commit.
 - **Update (same day):** Explain-back, in the student's words: with `loading` set at the start of the effect "there is an extra render, and in that render the data contradict each other; the project's linter forbids such code (an error, not a warning)." Coach confirmed with a throwaway probe file, deleted afterwards: a synchronous `setState` inside an effect fails `pnpm lint` with `react(set-state-in-effect)`, error level, from the `correctness` category.
+
+## 2026-12-10 — End of session: open decision points
+
+- **Did:** Session ended at the student's request. Done today: `useSavedLocations`, the API layer, `useLocationRefetch`, `UserFacingError` / `reportError`, `useWeatherSearch` with its type (127 tests; coverage ~98.8%). `useWeatherSearch`, `src/types/search.ts` and their tests are not committed yet. Reconciled the decision points.
+- **Options considered:** —
+- **Decision & justification:**
+  - `useState` vs `useReducer`: decided (`useReducer`), logged 2026-12-08.
+  - Custom-hook boundary: decided, logged 2026-12-09.
+  - Test strategy: hooks, persistence and network mocking decided. Component tests (RTL + `userEvent`): Unresolved (not student's call). Not reached yet.
+  - `useEffect` correctness: decided and implemented for both effects (refetch and search).
+  - Error handling: surfaced vs logged decided (`UserFacingError`). Error Boundary placement, fallback and test-trigger button: Unresolved (not student's call). Not reached.
+  - `useWeatherSearch` data type `NewSavedLocation`: chosen; the one-line reason is still owed.
+  - Deploy target: Deferred by student. Revisit at the end.
+- **Concepts explained:** —
+- **TODO:** Next session: commit `useWeatherSearch` (feat / test / docs); then the search UI (`SearchBar`, `WeatherPage`) and the component-test strategy.
+
+## 2026-12-11 — Session start: Error Boundary design
+
+- **Did:** Resumed from the 2026-12-10 log. `useWeatherSearch`, `src/types/search.ts` and their tests are now committed (`dccd1ed`, `5499d30`, `442d358`). There are no components yet; `App.tsx` is still the starter placeholder. Student picked the order: the Error Boundary design first, then the component-test strategy and the search UI. No code written.
+- **Options considered:** Where to start: the component-test strategy, `SearchBar` + `WeatherPage`, or the Error Boundary.
+- **Decision & justification:** Start with the Error Boundary (an ordering choice, not a design decision).
+- **Concepts explained:** —
+- **TODO:** Error Boundary decisions, one at a time: where it sits; the fallback and recovery; what is logged; the test trigger; how it is tested.
+
+## 2026-12-11 — Error Boundary: placement
+
+- **Did:** Student chose where the Error Boundaries sit. No code written.
+- **Options considered:** (a) one boundary around the whole app; (b) a boundary around one area only (e.g. the results); (c) several boundaries (per section, or per `SavedLocationItem`). Criteria: what stays usable when one part crashes and who owns the state; how many fallbacks can show at once; where `CrashButton` must sit to be caught; how the placement is tested. Reading: react.dev → `Component` → "Catching rendering errors with an error boundary" (`docs/README.md`).
+- **Decision & justification:** A combination of (a) and (c): an outer boundary around `WeatherPage`, plus one boundary per section inside it (the search result, the saved-locations list), and none per item. In the student's words:
+  1. "All the state lives in `WeatherPage` and `SearchBar`. With only (a), any render error replaces the whole `WeatherPage`, so the typed query and the search params are lost; the list comes back from `localStorage`. With section boundaries, if the result crashes, the query in `SearchBar` and the list stay; if a list item crashes, search keeps working. With only (b), nobody catches errors in `WeatherPage` itself, and React unmounts the whole app to a white screen, so the outer boundary is needed."
+  2. "At most two fallbacks, each about its own part. With one per `SavedLocationItem`, a shared cause would give N identical banners in a row."
+  3. "`CrashButton` must be inside a boundary, or the error reaches the root and the demo ends in a white screen. The error is thrown during render, not in `onClick`. The button sits at the outer boundary's level: it shows the main point, that the app does not fall to a white screen." Async network failures are not the boundary's job: they are a `UserFacingError` in hook state, not render bugs.
+  4. Tests: `ErrorBoundary` with a test `Thrower` that throws during render shows a fallback with `role="alert"` and no children; `console.error` is muted with `mockImplementation`, and the test checks that the error is logged; "Try again" shows the children again once `Thrower` stops throwing; `CrashButton` inside `ErrorBoundary`: a click shows the fallback; section isolation in `WeatherPage`: `vi.mock` makes `SearchResult` throw, and the section's fallback shows while the list and the query text stay.
+- **Concepts explained:** —
+- **TODO:** Fallback content and recovery: what "Try again" actually resets, and why the children do not throw again.
+
+## 2026-12-11 — Error Boundary: recovery
+
+- **Did:** Student chose how "Try again" recovers. No code written.
+- **Options considered:** (a) reset `hasError` to `false` and re-render the same children; (b) reset plus a new `key` to remount the subtree; (c) `location.reload()`. Criteria: whether the children are mounted while the fallback shows, and what happens to their state; whether the cause is gone after a retry (state inside the boundary vs props/data from outside); what the user loses; whether (c) is still recovery inside React, and how it is tested in jsdom. Reading: react.dev error boundary section; "Preserving and Resetting State".
+- **Decision & justification:** (a). In the student's words: "while the fallback shows, the children are unmounted and their `useState`, including the `CrashButton` flag, is already lost, so resetting `hasError` mounts them anew anyway; a `key` in (b) adds nothing. If the cause is outside, in props or data such as a broken item in `items`, the error repeats with both (a) and (b). (c) leaves React: it loses the query and the result, and can't be checked in jsdom without mocking `location`."
+- **Concepts explained:** —
+- **TODO:** What is logged and how (`componentDidCatch` vs React's own logging vs `reportError`).
+
+## 2026-12-11 — Error Boundary: logging & fallback text
+
+- **Did:** Student chose what the boundary logs and what the fallback shows. No code written.
+- **Options considered:** (a) log in `componentDidCatch` with `console.error`; (b) rely on React 19's default `onCaughtError`; (c) route through `reportError`. Criteria: how many times one error reaches the console in dev and prod; what a test can check without relying on React internals; how `reportError` treats a `UserFacingError` and whether the "show only `UserFacingError`" rule applies to the fallback; what `componentStack` adds. Reading: react.dev → `Component` → `componentDidCatch`; `createRoot` → `onCaughtError` / `onUncaughtError`.
+- **Decision & justification:** (a), `console.error(error, info.componentStack)` in `componentDidCatch`. In the student's words: "it can be tested with `vi.spyOn(console, 'error')` without relying on React. `componentStack` shows where in the component tree the crash happened, while the error's stack only points to a line of code. (c) doesn't fit: `reportError` would silently skip a `UserFacingError`, and a render error is always a bug, so the fallback always shows a generic text and always logs." Cost, in the student's words: "React 19 logs a caught error itself through `onCaughtError`, so it shows up in the console twice; if that gets in the way, pass a custom `onCaughtError` to `createRoot`."
+- **Concepts explained:** —
+- **TODO:** The test trigger: why an error thrown in `onClick` is not caught, and how `CrashButton` turns a click into a render error.
+
+## 2026-12-11 — Error Boundary: test trigger
+
+- **Did:** Student explained what the boundary does not catch and designed the `CrashButton` mechanism. No code written.
+- **Options considered:** — (comprehension check, not a decision point)
+- **Decision & justification:** — (design follows from the logged placement decision)
+- **Concepts explained:** Student's own words: "the click handler runs after render and commit, outside the tree React is rendering at that moment, so an error thrown there does not pass through the boundary and goes to the global `window.onerror` as an uncaught exception." Mechanism: "the click calls `setShouldCrash(true)`, React re-renders `CrashButton`, and `if (shouldCrash) throw new Error(...)` in its body throws during render; the nearest boundary above catches it."
+- **TODO:** Boundary tests: what to assert on `console.error` when React logs the same error too.
+
+## 2026-12-11 — Error Boundary: test strategy for logging
+
+- **Did:** Student chose how the boundary tests check logging. Error Boundary design is complete; the student writes `ErrorBoundary`, `CrashButton` and their tests next. No code written yet.
+- **Options considered:** (a) count calls with `toHaveBeenCalledTimes`; (b) check a specific call with `toHaveBeenCalledWith`; (c) spy on `ErrorBoundary.prototype.componentDidCatch`. Criteria: which breaks when React changes its own logging; which goes red if our `console.error` is removed (mutation check); behavior vs implementation detail. Reading: `docs/README.md` → Testing (Vitest mocking).
+- **Decision & justification:** (b), `toHaveBeenCalledWith(error, expect.stringContaining('Thrower'))`. In the student's words: "(a) breaks if React changes the number of its own logs while our code didn't change. (c) stays green even with `console.error` removed, and it tests an implementation detail. In (b) our signature `(error, componentStack)` differs from React's call, which starts with a format string, so the test fails exactly when our log disappears and checks observable behavior: the error is logged along with its place in the tree."
+- **Concepts explained:** Coach added: React's own call starts with a format string in the development build, which is what Vitest runs. The production build logs differently, but that does not affect the tests.
+- **TODO:** Student writes `ErrorBoundary` (class; `getDerivedStateFromError`, `componentDidCatch`, a generic fallback with `role="alert"` and "Try again" that resets `hasError`) and `CrashButton`, plus the tests; coach reviews. Then: the component-test strategy and the search UI.
+
+## 2026-12-11 — `ErrorBoundary` & `CrashButton` (review)
+
+- **Did:** Student wrote `src/components/ErrorBoundary/ErrorBoundary.tsx` (class; `getDerivedStateFromError` → `hasError: true`; `componentDidCatch` logs `console.error(error, info.componentStack)`; the fallback shows the `message` prop in `role="alert"` plus a "Try again" button that resets `hasError`), `src/components/CrashButton/CrashButton.tsx` (`useState` flag, `throw` in the component body) and a shared `src/components/Button/Button.tsx` (defaults `type="button"`). Tests: the fallback alert when a child throws; the log via `toHaveBeenCalledWith(renderError, expect.stringContaining('Thrower'))`; "Try again" brings the children back; a `CrashButton` click inside a boundary shows the fallback and removes the button. `Thrower` reads a module-level `shouldThrow` flag, which answers the coach's question: the cause lives outside the unmounted component, so the test switches it off before "Try again". Coach review: lint, format and `tsc` are clean; 131/131 tests pass with no stderr noise; coverage is 98.9% statements and 99% branches. Coach checked React's dev `defaultOnCaughtError`: it logs `"%o\n\n%s\n\n%s\n", error, …`, so the logging test catches only the boundary's own call, as the student argued.
+- **Options considered:** Review points: (1) the fallback text comes in as a `message` prop, not a fixed string: reason asked; (2) the "Try again" test could also assert the alert is gone (optional).
+- **Decision & justification:** Pending: the reason for (1).
+- **Concepts explained:** —
+- **TODO:** Answer (1); commit; next: the component-test strategy and the search UI.
+- **Update (same day):** (1) In the student's words: "there will be three boundaries but one component. The outer one shows a generic text; the section ones name their part ('Couldn't show the search result', 'Couldn't show saved cities'). With the string hard-coded, I'd need three identical classes, and class components beyond the single boundary are not allowed."
