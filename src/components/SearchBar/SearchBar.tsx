@@ -4,10 +4,40 @@ import { UNIT_LABEL } from '../../constants/units';
 import type { Units } from '../../types/weather';
 import { UNITS } from '../../types/weather';
 import { Button } from '../Button/Button';
+import styles from './SearchBar.module.css';
 
 interface SearchBarProps {
   onSearch: (query: string, units: Units) => void;
   isSearching: boolean;
+}
+
+interface UnitsSelectProps {
+  value: Units;
+  onChange: (units: Units) => void;
+}
+
+function UnitsSelect({ value, onChange }: UnitsSelectProps) {
+  return (
+    <label className={styles.field}>
+      Units
+      <select
+        className={styles.control}
+        value={value}
+        onChange={(event) => {
+          const selected = UNITS.find((unit) => unit === event.target.value);
+          if (selected !== undefined) {
+            onChange(selected);
+          }
+        }}
+      >
+        {UNITS.map((unit) => (
+          <option key={unit} value={unit}>
+            {UNIT_LABEL[unit]}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
 }
 
 export function SearchBar({ onSearch, isSearching }: SearchBarProps) {
@@ -22,35 +52,19 @@ export function SearchBar({ onSearch, isSearching }: SearchBarProps) {
 
   return (
     <search>
-      <form onSubmit={handleSubmit}>
-        <label>
+      <form className={styles.form} onSubmit={handleSubmit}>
+        <label className={`${styles.field} ${styles.cityField}`}>
           City
           <input
-            type="text"
+            className={styles.control}
+            type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="e.g. Berlin"
           />
         </label>
-        <label>
-          Units
-          <select
-            value={units}
-            onChange={(event) => {
-              const selected = UNITS.find((unit) => unit === event.target.value);
-              if (selected !== undefined) {
-                setUnits(selected);
-              }
-            }}
-          >
-            {UNITS.map((unit) => (
-              <option key={unit} value={unit}>
-                {UNIT_LABEL[unit]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <Button type="submit" disabled={isSearching || trimmedQuery === ''}>
+        <UnitsSelect value={units} onChange={setUnits} />
+        <Button type="submit" variant="primary" disabled={isSearching || trimmedQuery === ''}>
           Search
         </Button>
       </form>

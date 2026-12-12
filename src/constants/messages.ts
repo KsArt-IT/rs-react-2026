@@ -6,7 +6,7 @@ export const SAVED_SECTION_ERROR = "Couldn't show saved cities. Please try again
 
 export const NO_SAVED_CITIES = 'No saved cities yet. Search for a city and save it.';
 export const REFRESHING = 'Refreshing…';
-export const NO_WEATHER_YET = 'No weather yet. Press Refresh.';
+export const NO_WEATHER_YET = 'No weather yet. Use the refresh button to load it.';
 
 export function searchingMessage(query: string): string {
   return `Searching for “${query}”…`;

@@ -1,0 +1,49 @@
+/*
+ * A wide, low card in two rows:
+ *   city         | temperature
+ *   conditions   | updated time
+ * The right column is as wide as the temperature and never wraps, so the left text gets the rest.
+ * The DOM order stays name → temperature → conditions → time (what a screen reader reads);
+ * only the visual placement uses grid areas.
+ */
+.card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    'name temperature'
+    'conditions updated';
+  align-items: center;
+  column-gap: var(--space-4);
+  row-gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.name {
+  grid-area: name;
+  font-size: 1.125rem;
+}
+
+.temperature {
+  grid-area: temperature;
+  justify-self: end;
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.conditions {
+  grid-area: conditions;
+}
+
+.updated {
+  grid-area: updated;
+  justify-self: end;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}

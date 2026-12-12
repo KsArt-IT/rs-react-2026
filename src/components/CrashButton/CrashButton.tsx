@@ -8,5 +8,9 @@ export function CrashButton() {
     throw new Error('Test crash: thrown on purpose by CrashButton');
   }
 
-  return <Button onClick={() => setShouldCrash(true)}>Simulate a crash</Button>;
+  return (
+    <Button variant="danger" onClick={() => setShouldCrash(true)}>
+      Test: simulate a crash
+    </Button>
+  );
 }
