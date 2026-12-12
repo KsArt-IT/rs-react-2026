@@ -475,3 +475,99 @@
 - **Concepts explained:** —
 - **TODO:** Explain-back answer; commit; then a final check against TASK.md (features 1–8, styling, deploy, which is still deferred).
 - **Update (same day):** Explain-back, in the student's words: (1) "it protects against a double request: removing another city must neither restart nor cancel a Refresh already running." (2) "Replace `key={item.id}` with `key={index}`. After Berlin is removed, Paris moves to index 0 and React gives its data to the instance that used to show Berlin, while Paris's instance at index 1 unmounts. Its cleanup calls `abort()` on the running request. In the former Berlin instance the effect deps change (`id`, coordinates) while `status` is already `loading`, so the effect runs again and sends a second request." Coach confirmed: both assertions (`toHaveBeenCalledOnce`, `aborted === false`) would go red.
+
+## 2026-12-11 — Styling approach
+
+- **Did:** Student chose how to style the app (no CSS yet; Feature 2 asks for a clear layout). No code written.
+- **Options considered:** (a) one global `index.css`; (b) CSS Modules next to each component; (c) a global base file plus modules for components. Criteria: class-name conflicts as the project grows; where to find a component's styles later; how each option interacts with tests (jsdom, `getByRole`); how much CSS a 7–8 component app really needs. Reading: Vite docs → Features → CSS (CSS Modules).
+- **Decision & justification:** (c). Component modules live next to their components; the global `src/index.css` holds only the reset, variables (colors, spacing, font) and the page layout. In the student's words:
+  1. "No conflicts at all in (b) and (c): Vite turns `styles.card` into a unique name, so the same `.card` in `WeatherCard` and `SavedLocationItem` don't clash. In (a) conflicts can only be avoided by a convention like BEM, which sooner or later breaks. In (c) only what must be shared stays global: variables and the reset."
+  2. "A component's style is next to its `.tsx` and test; delete the component and its CSS goes too, so no dead rules. Shared values live in one place: the error color changes everywhere at once, not in eight modules."
+  3. "With `css: true` in the config, Vitest processes modules and the styles reach jsdom. `getByRole` looks at roles and accessible names, not classes. jsdom respects `display: none` / `visibility: hidden`, and `getByRole` won't find such elements, which is right because the user doesn't see them either. Tests don't rely on class names, with one exception: the `Button` contract that an external `className` reaches the button without overwriting the base one."
+  4. "Not much: `index.css` of about 40–60 lines; small modules for `Button` (base, `:focus-visible`, `:disabled`, primary/danger variants), `SearchBar`, `WeatherCard`, `SavedLocations`/`SavedLocationItem`, `SearchResult`, `ErrorBoundary`; `CrashButton` uses a `Button` variant. About 6–7 modules of 10–30 lines."
+- **Concepts explained:** Coach confirmed `css: true` in `vite.config.ts`.
+- **TODO:** Student writes the styles and the `Button` `className`/variant contract with its test; coach reviews. Then: deploy (deferred until now).
+
+## 2026-12-11 — Styles & `Button` contract (review)
+
+- **Did:** Student styled the app per the logged approach (c).
+  - Global `src/index.css` (imported in `main.tsx`): variables, reset, `:focus-visible`, `#root` layout.
+  - CSS Modules next to `Button`, `ErrorBoundary`, `SearchBar`, `SearchResult`, `WeatherCard`, `SavedLocations`, `SavedLocationItem` and `WeatherPage`.
+  - `Button` gained `variant` (`primary` / `secondary` by default / `danger`) and `iconOnly`, and merges an outer `className` after its own classes. Tests: an outer class is added without replacing the base ones; the default equals `secondary`; `iconOnly` and each variant give a distinct look.
+  - Other UI changes:
+    - `SearchBar`: `type="search"` (tests now query `searchbox`); `UnitsSelect` extracted inside the file.
+    - `SavedLocationItem`: icon-only Remove and Refresh with `aria-label` and `title`, Remove before Refresh in DOM and visual order (tested); a visually hidden `<output>`; a dimmed card plus a spinning icon while loading, with `prefers-reduced-motion` respected.
+    - `WeatherCard`: a two-row grid that keeps DOM order; the time is now `Intl.DateTimeFormat('en-GB')` with date and time, and the test builds the timestamp with the local `Date` constructor, so it passes in any time zone (coach checked with `TZ=America/Los_Angeles`).
+    - `CrashButton`: `danger`, "Test: simulate a crash", moved into the header.
+  - New behavior: `handleSave` in `WeatherPage` calls `actions.add` and then sets `query: ''` with a new `requestId`, so the search result disappears after Save while the input keeps its text. The test checks the city in the list, no result or Save in the search section, the input value, and that no new request is sent.
+  - Coach review: lint, format and `tsc` are clean; 178/178 tests pass with no stderr; coverage is 99.2% statements and 97.7% branches.
+- **Options considered:** Review points: (1) clearing the result after Save is a new behavior, and it is done through the hook's empty-query → `idle` path, which the student earlier called "silently hides the current result". Justification asked. (2) Nit: the focus color `#f59e0b` on white is about 2:1, below the 3:1 non-text contrast for a focus indicator (WCAG 2.2, 1.4.11). (3) Nit: `[...].filter(Boolean).join(' ')` is repeated three times.
+- **Decision & justification:** Pending: the student's reason for (1).
+- **Concepts explained:** —
+- **TODO:** Answer (1); optionally (2)–(3); commit; then deploy.
+- **Update (same day):** (1) In the student's words: why it disappears: "otherwise the same card hangs both in the results and in the saved list." Why this way: "honestly, it's a weak spot. If after Save the user wants the same city in other units, they see nothing and must press Search again (the text stays in the field). And the rule 'empty `query` = clear' is known to both: the hook implements it, and `WeatherPage` implicitly relies on it. It would be better for the hook to expose an explicit `clear()`, and for `WeatherPage` to call it without knowing how the hook works inside." Coach laid out the options for the final pick.
+
+## 2026-12-11 — End of session: open decision points
+
+- **Did:** Session ended at the student's request. Done today: Error Boundary design and implementation (outer and two section boundaries, `CrashButton`); the component-test strategy; `SearchBar`, `SearchResult`, `WeatherCard`, `WeatherPage`; `SavedLocations` / `SavedLocationItem`; the styling approach and the styles (178 tests; coverage ~99.2%). Styles, the `Button` variants and `handleSave` are not committed yet. Reconciled the decision points.
+- **Options considered:** —
+- **Decision & justification:**
+  - `useState` vs `useReducer`: decided (`useReducer`), logged 2026-12-08.
+  - Custom-hook boundary: decided, logged 2026-12-09.
+  - Test strategy: decided for every layer (hooks, persistence, network mocking, components, section isolation, boundary logging).
+  - `useEffect` correctness: decided and implemented for both effects.
+  - Error Boundary: placement, recovery, logging, trigger and tests decided and implemented today.
+  - Styling: decided (global base plus CSS Modules) and implemented.
+  - Search result after Save: (a) empty query, as now; (b) an explicit `clear()` from the hook; (c) keep the card and show "Saved". Deferred by student. Revisit at the start of the next session.
+  - `useWeatherSearch` data type `NewSavedLocation`: the one-line reason is still owed.
+  - Deploy target: Deferred by student. Revisit after the Save question.
+- **Concepts explained:** —
+- **TODO:** Next session: pick (a)/(b)/(c) for the result after Save; optionally the focus contrast and the class-join helper; commit the styles; deploy (target, Vite `base`, the live link in the PR).
+
+## 2026-12-12 — Search result after Save
+
+- **Did:** Student settled the question deferred yesterday. No code written yet.
+- **Options considered:** (a) an empty query, as now (`handleSave` sets `query: ''`, and the hook goes `idle`); (b) an explicit `clear()` from `useWeatherSearch`; (c) keep the card and show "Saved". Criteria: who owns the clearing rule and how much `WeatherPage` knows about the hook's internals; what the user sees right after Save (a duplicate card, nothing, or a marker); the "same city in other units" flow; what changes in the hook and `WeatherPage` tests. Follow-up for (c): which fields make a result "the same" as a saved item (name / coordinates / units; same name for different places; exact float equality; the fields in `NewSavedLocation`).
+- **Decision & justification:** (c), the result stays with "Saved ✓". In the student's words: "The user changes units and presses Search the same way, with the same number of clicks. The hook doesn't change. `WeatherPage` computes `isSaved` from `items` and `search`, and it already has both. `SearchResult` gets an `isSaved` prop and stays 'dumb'. The flag is derived, not stored: remove the city from the list and the button turns back into Save by itself." Identity: `id` + `units`, "saved in exactly these units. Then the button in °F is active, and Save overwrites the item, as the `add` rule intends." (Coach checked: `id` is the geocoding id, and `add` replaces by `id` and moves the item to the top.)
+- **Concepts explained:** —
+- **TODO:** Student implements: `isSaved` in `WeatherPage`; the `isSaved` prop in `SearchResult` (a disabled "Saved ✓" or Save); remove the `query: ''` reset from `handleSave`. Tests, as planned by the student: replace the "disappears" test; `SearchResult`: Save or a disabled "Saved" by the prop; `WeatherPage`: disabled after Save, Save again after Remove, other units give an active Save. Hook tests untouched. Then the coach reviews.
+
+## 2026-12-12 — "Saved ✓" after Save (review)
+
+- **Did:** Student implemented (c).
+  - `WeatherPage` derives `isSaved` (same `id` and same `units`) during render and passes it to `SearchResult`; the `query: ''` reset in `handleSave` is gone, and `actions.add` is passed directly.
+  - `SearchResult` shows `Save` or a `Saved` button with `aria-disabled="true"` and no handler; the `✓` is `aria-hidden`. Button styles cover `[aria-disabled='true']`.
+  - Tests: `SearchResult`: an already saved city shows "Saved", and a click saves nothing. `WeatherPage`: after Save the result stays, "Saved" is unavailable and keeps focus, no new request; Save again after Remove; another saved city in the same units still gives Save; the same city in other units gives Save, and saving replaces the item (one article, `18°C`).
+  - Coach review: lint, format and `tsc` are clean; 182/182 tests pass; coverage is 99.18% statements and 97.84% branches (the only uncovered line in `SearchResult` is the `assertNever` default).
+- **Options considered:** —
+- **Decision & justification:** — (implements the decision logged above). On the coach's focus question, the student answered in code: `aria-disabled` instead of `disabled`, covered by `toHaveFocus`.
+- **Concepts explained:** —
+- **TODO:** Explain-back: why the focus stays on the button when the ternary switches between two `<Button>` elements. Then the `NewSavedLocation` reason, the optional nits, commit, deploy.
+- **Update (same day):** Explain-back, in the student's words: "When reconciling, React compares the elements at the same position by type. Both branches of the ternary give `Button` → `<button>` there, so React updates the props of the existing DOM button (removes `onClick`, adds `aria-disabled`, changes the text), and the focus stays on it. If one branch were wrapped in `<span>`, the type at that position would change. React would remove the old button and create a new one, the focus would go to `body`, and `toHaveFocus()` would fail." Coach clarified: nothing fails before that line. `getByRole` after the click finds the new button and its `aria-disabled` check passes, so exactly the `toHaveFocus` assertion goes red.
+
+## 2026-12-12 — `useWeatherSearch`: why `success.data` is `NewSavedLocation`
+
+- **Did:** Closed the reason owed since 2026-12-10. No code changed.
+- **Options considered:** Reuse `NewSavedLocation` or a separate search type (for example `SearchResultData`). Criteria: what Save does with the result; what `onSave={actions.add}` and `isSaved` gain from a shared type; what changes when the search gets a field the saved city doesn't need.
+- **Decision & justification:** Reuse `NewSavedLocation`. In the student's words: "Save stores the result as is. The shared type gave `onSave={actions.add}` without an adapter function, and `isSaved` compares `id` and `units` of the same fields without any mapping. If the search gets an extra field, it needs its own type `SearchResultData extends NewSavedLocation`. Then `onSave={actions.add}` still compiles (TypeScript allows extra fields when such an object is passed), but `add`, through `...action.location`, would carry that field into the list and localStorage. So `WeatherPage` would have to bring back a `handleSave` that explicitly picks the `NewSavedLocation` fields before `actions.add`."
+- **Concepts explained:** Coach confirmed: excess-property checks apply only to fresh object literals, so a subtype passes silently, and the spread copies whatever is there at runtime.
+- **TODO:** Optional nits (focus contrast, the class-join helper); commit; deploy.
+
+## 2026-12-12 — Focus contrast & `classNames` helper (review)
+
+- **Did:** Student fixed both optional nits from 2026-12-11.
+  - `--color-focus` changed from `#f59e0b` to `#b45309`. Coach measured contrast: 5.02:1 on `--color-surface` (#fff) and about 4.7:1 on `--color-bg` (#f5f7fa). The outline has `outline-offset: 2px`, so it sits against the page background, not the button fill. This meets the 3:1 non-text contrast (WCAG 2.2, 1.4.11).
+  - `src/utils/classNames.ts`: `classNames(...names)` joins with spaces and skips `false`, `null`, `undefined` and `''`; used in `Button` and twice in `SavedLocationItem`. Two unit tests.
+  - Coach review: lint, format and `tsc` are clean; 184/184 tests pass; coverage is 99.19% statements and 97.84% branches.
+- **Options considered:** Fix both / fix one / leave as is (with a reason).
+- **Decision & justification:** Fixed both. The student gave no separate reason; these were the coach's review nits, so none is owed.
+- **Concepts explained:** —
+- **TODO:** Commit (the student decides how to split it); deploy.
+
+## 2026-12-12 — Commit plan
+
+- **Did:** Planned how to commit the uncommitted work (styles and CSS Modules, `Button` variants and icons, "Saved ✓", `classNames`, focus color, log). The student commits it.
+- **Options considered:** The student's first plan was four commits by type (`feat` / `style` / `test` / `docs`). Criterion raised by the coach: every commit must build and pass the tests on its own (checkout, `git bisect`). In that split the `feat` commit imports `*.module.css` / `index.css` that arrive only in the `style` commit, and the behavior changes (`searchbox`, "Saved") arrive before their tests. The pre-commit hook runs only the harness check, lint and format, so it would not catch this. Alternatives: regroup by meaning so each commit is green, or one commit.
+- **Decision & justification:** One commit. Reason: pending (asked).
+- **Concepts explained:** An atomic, green commit; why splitting by file extension breaks this.
+- **TODO:** The student commits; then deploy.
