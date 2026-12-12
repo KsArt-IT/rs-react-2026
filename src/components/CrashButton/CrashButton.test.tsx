@@ -22,9 +22,11 @@ describe('CrashButton', () => {
       </ErrorBoundary>,
     );
 
-    await user.click(screen.getByRole('button', { name: 'Simulate a crash' }));
+    await user.click(screen.getByRole('button', { name: 'Test: simulate a crash' }));
 
     expect(screen.getByRole('alert')).toHaveTextContent(FALLBACK);
-    expect(screen.queryByRole('button', { name: 'Simulate a crash' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Test: simulate a crash' }),
+    ).not.toBeInTheDocument();
   });
 });

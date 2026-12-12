@@ -14,8 +14,8 @@ function makeItem(status: Status, extra: Partial<SavedLocation> = {}): SavedLoca
   return {
     id: '2988507',
     name: 'Paris',
-    latitude: 48.85,
-    longitude: 2.35,
+    latitude: 48.85341,
+    longitude: 2.3488,
     units: 'imperial',
     weather: oldWeather,
     status,
@@ -61,11 +61,19 @@ describe('SavedLocationItem: display', () => {
     expect(refreshButton).toBeEnabled();
   });
 
+  it('puts Remove above Refresh, so keyboard focus meets them in the order they are shown', () => {
+    renderItem(makeItem('success'));
+
+    expect(
+      screen.getAllByRole('button').map((button) => button.getAttribute('aria-label')),
+    ).toStrictEqual(['Remove Paris', 'Refresh Paris']);
+  });
+
   it('shows the city without weather (data restored from storage) with a hint to refresh', () => {
     renderItem(makeItem('idle', { weather: undefined }));
 
     expect(screen.getByRole('article', { name: 'Paris' })).toHaveTextContent(
-      'No weather yet. Press Refresh.',
+      'No weather yet. Use the refresh button to load it.',
     );
   });
 });

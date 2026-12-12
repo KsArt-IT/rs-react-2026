@@ -17,7 +17,7 @@ describe('App', () => {
     const user = userEvent.setup();
     render(<App />);
 
-    await user.click(screen.getByRole('button', { name: 'Simulate a crash' }));
+    await user.click(screen.getByRole('button', { name: 'Test: simulate a crash' }));
 
     expect(screen.getByRole('alert')).toHaveTextContent(UNKNOWN_ERROR);
     expect(screen.queryByRole('heading', { name: 'Weather Dashboard' })).not.toBeInTheDocument();
@@ -25,6 +25,6 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Try again' }));
 
     expect(screen.getByRole('heading', { name: 'Weather Dashboard' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Simulate a crash' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Test: simulate a crash' })).toBeInTheDocument();
   });
 });

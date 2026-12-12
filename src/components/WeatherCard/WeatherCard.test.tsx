@@ -15,9 +15,9 @@ describe('WeatherCard', () => {
     expect(card).toHaveTextContent('Overcast');
   });
 
-  it('shows when the weather was fetched, in 24-hour local time', () => {
+  it('shows when the weather was fetched: date and 24-hour local time', () => {
     render(<WeatherCard name="Paris" units="metric" weather={weather} />);
 
-    expect(screen.getByRole('article', { name: 'Paris' })).toHaveTextContent('Updated 14:32');
+    expect(screen.getByRole('article', { name: 'Paris' })).toHaveTextContent('10 Dec, 14:32');
   });
 });

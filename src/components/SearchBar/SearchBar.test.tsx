@@ -8,7 +8,7 @@ function renderSearchBar(isSearching = false) {
   render(<SearchBar onSearch={onSearch} isSearching={isSearching} />);
   return {
     user: userEvent.setup(),
-    cityInput: screen.getByRole('textbox', { name: 'City' }),
+    cityInput: screen.getByRole('searchbox', { name: 'City' }),
     unitsSelect: screen.getByRole('combobox', { name: 'Units' }),
     searchButton: screen.getByRole('button', { name: 'Search' }),
   };

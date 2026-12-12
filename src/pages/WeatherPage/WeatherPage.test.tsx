@@ -62,7 +62,7 @@ function renderPage() {
   render(<WeatherPage />);
   return {
     user: userEvent.setup(),
-    cityInput: screen.getByRole('textbox', { name: 'City' }),
+    cityInput: screen.getByRole('searchbox', { name: 'City' }),
     searchButton: screen.getByRole('button', { name: 'Search' }),
   };
 }
@@ -132,8 +132,12 @@ describe('WeatherPage: errors', () => {
   });
 });
 
+function searchSection() {
+  return within(screen.getByRole('region', { name: 'Search' }));
+}
+
 describe('WeatherPage: save', () => {
-  it('adds the found city with its weather in the searched units to the saved list', async () => {
+  it('adds the found city in the searched units to the list and keeps the result, marked as saved', async () => {
     const { user } = await searchFor('Paris');
     await settle(geocodeRequest, paris);
     await settle(forecastRequest, parisWeather);
@@ -141,6 +145,48 @@ describe('WeatherPage: save', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(savedSection().getByRole('article', { name: 'Paris' })).toHaveTextContent('64°F');
+    expect(searchSection().getByRole('article', { name: 'Paris' })).toBeInTheDocument();
+    const savedButton = searchSection().getByRole('button', { name: 'Saved' });
+    expect(savedButton).toHaveAttribute('aria-disabled', 'true');
+    expect(savedButton).toHaveFocus();
+    expect(geocodeMock).toHaveBeenCalledOnce();
+  });
+
+  it('offers Save again once the saved city is removed from the list', async () => {
+    const { user } = await searchFor('Paris');
+    await settle(geocodeRequest, paris);
+    await settle(forecastRequest, parisWeather);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await user.click(savedSection().getByRole('button', { name: 'Remove Paris' }));
+
+    expect(searchSection().getByRole('button', { name: 'Save' })).not.toHaveAttribute(
+      'aria-disabled',
+    );
+  });
+});
+
+describe('WeatherPage: Save or Saved depends on the city and its units', () => {
+  it('offers Save for a found city that is not saved, even if another city is saved in the same units', async () => {
+    localStorage.setItem(SAVED_LOCATIONS_KEY, JSON.stringify([berlin]));
+    await searchFor('Paris', 'Metric (°C)');
+    await settle(geocodeRequest, paris);
+    await settle(forecastRequest, parisWeather);
+
+    expect(searchSection().getByRole('button', { name: 'Save' })).toBeInTheDocument();
+  });
+
+  it('offers Save for a saved city found in other units; saving replaces its units and weather', async () => {
+    storeParis();
+    const { user } = await searchFor('Paris', 'Metric (°C)');
+    await settle(geocodeRequest, paris);
+    await settle(forecastRequest, { ...parisWeather, temp: 18 });
+
+    await user.click(searchSection().getByRole('button', { name: 'Save' }));
+
+    expect(savedSection().getAllByRole('article')).toHaveLength(1);
+    expect(savedSection().getByRole('article', { name: 'Paris' })).toHaveTextContent('18°C');
+    expect(searchSection().getByRole('button', { name: 'Saved' })).toBeInTheDocument();
   });
 });
 

@@ -34,7 +34,7 @@ describe('WeatherPage: a crash in the saved cities section', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent(SAVED_SECTION_ERROR);
 
-    await user.type(screen.getByRole('textbox', { name: 'City' }), 'Berlin{Enter}');
+    await user.type(screen.getByRole('searchbox', { name: 'City' }), 'Berlin{Enter}');
 
     expect(await screen.findByRole('article', { name: 'Berlin' })).toHaveTextContent('12°C');
   });

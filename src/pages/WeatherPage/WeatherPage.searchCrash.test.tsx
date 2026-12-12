@@ -45,7 +45,7 @@ describe('WeatherPage: a crash in the search result section', () => {
     const savedSection = within(screen.getByRole('region', { name: 'Saved cities' }));
     expect(savedSection.getByRole('article', { name: 'Paris' })).toHaveTextContent('18°C');
 
-    const cityInput = screen.getByRole('textbox', { name: 'City' });
+    const cityInput = screen.getByRole('searchbox', { name: 'City' });
     await user.type(cityInput, 'Berlin{Enter}');
 
     expect(cityInput).toHaveValue('Berlin');

@@ -15,15 +15,15 @@ const paris: NewSavedLocation = Object.freeze({
 
 const onSave = vi.fn();
 
-function renderResult(state: SearchState) {
-  render(<SearchResult state={state} onSave={onSave} />);
+function renderResult(state: SearchState, isSaved = false) {
+  render(<SearchResult state={state} isSaved={isSaved} onSave={onSave} />);
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
 });
 
-describe('SearchResult', () => {
+describe('SearchResult: status', () => {
   it('shows nothing before the first search', () => {
     renderResult({ status: 'idle' });
 
@@ -51,7 +51,9 @@ describe('SearchResult', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('No connection.');
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
+});
 
+describe('SearchResult: found city', () => {
   it('shows the found city with its weather and saves exactly that result', async () => {
     const user = userEvent.setup();
     renderResult({ status: 'success', data: paris });
@@ -60,5 +62,17 @@ describe('SearchResult', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(onSave).toHaveBeenCalledExactlyOnceWith(paris);
+  });
+
+  it('shows an already saved city with an unavailable "Saved" button that saves nothing', async () => {
+    const user = userEvent.setup();
+    renderResult({ status: 'success', data: paris }, true);
+
+    const savedButton = screen.getByRole('button', { name: 'Saved' });
+    expect(savedButton).toHaveAttribute('aria-disabled', 'true');
+    await user.click(savedButton);
+
+    expect(onSave).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
   });
 });
