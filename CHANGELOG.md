@@ -571,3 +571,13 @@
 - **Decision & justification:** One commit. Reason: pending (asked).
 - **Concepts explained:** An atomic, green commit; why splitting by file extension breaks this.
 - **TODO:** The student commits; then deploy.
+- **Update (same day):** The student committed as three commits instead of one: `2773bf3` `feat:` (code together with its CSS Modules, `index.css`, icons and `classNames`), `f3b0aa1` `test:` (the updated and new tests), `6241d14` `docs:` (this log). The CSS imports now arrive in the same commit as the code that uses them, so every commit builds. At `2773bf3` the old tests still query `textbox` and expect the result to disappear after Save, so `pnpm test` is red until `f3b0aa1`; this is the same `feat` → `test` order as the earlier history. Reason for the split: not given.
+
+## 2026-12-12 — Favicon
+
+- **Did:** The student noticed there is no favicon (no `<link rel="icon">`, no `public/`; the browser requests `/favicon.ico` and gets a 404). Chose the approach; no code yet.
+- **Options considered:** (a) an SVG file in `public/` + `<link rel="icon" href="/favicon.svg">`; (b) an inline data-URI SVG/emoji in `href`; (c) a classic `favicon.ico`/PNG in `public/`. Criteria: correct path when the app is served under a sub-path (Vite `base`); a clean console (no 404); how many files and formats to maintain; visibility on light and dark tabs. Reading: Vite docs → Static Asset Handling → The `public` Directory; Shared Options → `base`.
+- **Decision & justification:** (a). In the student's words: "SVG in `public`, Vite will add `base` itself at build time."
+- **Concepts explained:** —
+- **TODO:** The student adds `public/favicon.svg` and the `<link>`; check `dist/index.html` after `pnpm build` (with a non-root `base` once deploy is chosen). Then deploy.
+- **Update (same day):** Implemented: `public/favicon.svg` (a sun behind a cloud, `viewBox="0 0 32 32"`) and `<link rel="icon" type="image/svg+xml" href="/favicon.svg">` in `index.html`. The student's check: with a temporary `base: '/test/'`, `pnpm build` gave `href="/test/favicon.svg"`, and the file was copied to the root of `dist/`; `base` was reverted afterwards. This confirms the justification.
