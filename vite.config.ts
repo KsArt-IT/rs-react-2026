@@ -27,6 +27,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html'],
+      include: ['src/**/*.{js,jsx,ts,tsx}'],
       // Enforce the task's coverage bar (see TASK.md — statements >= 80%).
       thresholds: {
         statements: 80,
@@ -34,7 +35,13 @@ export default defineConfig({
         functions: 50,
         lines: 80,
       },
-      exclude: ['src/main.tsx', 'src/vite-env.d.ts', '**/*.config.*', '**/*.test.{ts,tsx}'],
+      exclude: [
+        'src/main.tsx',
+        'src/vite-env.d.ts',
+        '**/*.config.*',
+        '**/*.test.{ts,tsx}',
+        'src/test/**',
+      ],
     },
   },
 });

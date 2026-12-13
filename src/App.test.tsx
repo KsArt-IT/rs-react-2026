@@ -1,11 +1,30 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { App } from './App';
+import { UNKNOWN_ERROR } from './constants/messages';
 
-// Smoke test — proves the Vitest + RTL + jsdom + jest-dom setup works.
-// Replace / expand with real behavior tests as you build the app (see TASK.md, Feature 8).
+beforeEach(() => {
+  localStorage.clear();
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 describe('App', () => {
-  it('renders the starting heading', () => {
+  it('catches the test crash in the outer boundary and brings the page back with "Try again"', async () => {
+    const user = userEvent.setup();
     render(<App />);
-    expect(screen.getByRole('heading', { name: /weather dashboard/iu })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Test: simulate a crash' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent(UNKNOWN_ERROR);
+    expect(screen.queryByRole('heading', { name: 'Weather Dashboard' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(screen.getByRole('heading', { name: 'Weather Dashboard' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Test: simulate a crash' })).toBeInTheDocument();
   });
 });
