@@ -47,3 +47,37 @@
 - **Decision & justification:** Deferred by student — revisit at the start of the next session, before Feature 3.
 - **Concepts explained:** —
 - **TODO:** Testing strategy (unit/RTL vs E2E, network mocking) — Unresolved (not student's call), not asked yet. E2E scope and structure (Playwright) — Unresolved (not student's call), not asked yet.
+
+## 2026-12-17 — Concept: E2E testing with Playwright
+
+- **Did:** Explained the E2E testing concept (Playwright): what it is, how it differs from unit/RTL tests, a non-task example (a shopping list), and the common mistake. No code.
+- **Options considered:** — (concept only, no decision this step)
+- **Decision & justification:** — (no decision made). Testing strategy and E2E scope are still Unresolved (not the student's call).
+- **Concepts explained:** E2E vs unit/RTL (real browser and built app vs jsdom); Playwright = browser control + test runner; role-based locators; auto-waiting; testing behavior, not implementation. Reading: `docs/README.md` → E2E scope & structure (Playwright intro).
+- **Skills used:** /explain
+- **Explained back (student):** "E2E-тест запускает собранное приложение в настоящем браузере и проверяет реальные клики и URL, а RTL-тесты рендерят компоненты в jsdom с подставным MemoryRouter, поэтому E2E поймает то, что ломается только в реальной среде или ошибку сборки и конфигурации BrowserRouter."
+- **TODO:** Next: the testing strategy decision (unit/RTL vs E2E split, network mocking).
+
+## 2026-12-17 — CI e2e job failing (diagnosis)
+
+- **Did:** Ran Playwright locally the same way CI does (`CI=1`, against the production build). 1 failed: the starter smoke test `e2e/example.spec.ts` expects a heading "Character catalog" on `/`. The routing rewrite removed that heading. The page snapshot at failure shows `/` redirects correctly and shows nav (Characters, About) and the `h2` "Characters". So the redirect works, and the test expectation is out of date. No code changed.
+- **Options considered:** A) change the test to match the new start-page behavior, B) change the app so the expected heading exists again. Criteria: what a user should see on first load, whether the test checks behavior (heading/URL) rather than markup, and whether it should also check the URL after the redirect (open TODO from the router skeleton). Reading: `docs/README.md` → Playwright intro (Locators, `toHaveURL`).
+- **Decision & justification:** A — change the test and also check the URL after the redirect: "тест должен соответствовать приложению, а не наоборот."
+- **Concepts explained:** How to read Playwright's failure output and its page snapshot (error-context); `webServer` builds and previews the app before the tests run.
+- **TODO:** Student fixes the spec or the app and pushes; confirm the CI e2e job is green.
+
+## 2026-12-17 — Deploy pipeline (diagnosis)
+
+- **Did:** Read the deploy workflow `pages.yml` on `main`. It runs only after the CI workflow succeeds on a `routing_*` push. The last run was skipped because the CI e2e job failed (see previous entry). The deploy builds with `--base=/rs-react-2026/routing/` and copies `index.html` to `404.html` so reloads on deep links work. Found a second problem the local e2e cannot catch: `BrowserRouter` in `main.tsx` has no `basename`. On Pages the path `/rs-react-2026/routing/` would match the `*` route (NotFound), and the absolute links (`/characters?page=1`, `/about`) would leave the app's base path. No code changed.
+- **Options considered:** — (diagnosis; fixing it is a small concept step after the e2e fix)
+- **Decision & justification:** Pending — the e2e fix (A/B) comes first.
+- **Concepts explained:** How the Pages deploy depends on the CI result (`workflow_run`); Vite `base` vs the router's `basename`; why local `pnpm e2e` (base `/`) does not catch a base-path bug.
+- **TODO:** Fix e2e → push → CI green → deploy runs. Then student sets the router basename (reading: `docs/router.md` → API Reference, `BrowserRouter` `basename`; Vite docs `import.meta.env.BASE_URL`) and checks the live URL: start page, nav links, reload on `/characters/1`.
+
+## 2026-12-17 — E2E fix + router basename (CI green, deployed)
+
+- **Did:** Student wrote both commits. `b7dd237`: the smoke spec now checks that `/` redirects (`toHaveURL(/\/characters\?page=1$/u)`) and that the "Characters" heading is shown. `1053009`: `BrowserRouter basename={import.meta.env.BASE_URL}` in `main.tsx`. CI run 50040378915 passed, then Pages deploy run 50040497670 succeeded. Student checked the live site at /rs-react-2026/routing/: the start page opens, nav works, and the custom 404 page is shown.
+- **Options considered:** — (follows the A decision in the "CI e2e job failing" entry and the basename TODO in "Deploy pipeline")
+- **Decision & justification:** A — see the "CI e2e job failing" entry. Basename comes from Vite's `BASE_URL` instead of a hardcoded path — student: "потому что Vite подставляет base из сборки, а при деплое он другой."
+- **Concepts explained:** Playwright assertions wait on their own (`toHaveURL` waits for the redirect). Student checked a reload (F5) on the live deep link `/characters/1`: it stays on the same page (Pages serves the `404.html` copy of `index.html`).
+- **TODO:** Heading locator `/characters/iu` is a substring match; consider `exact` or an anchored name once more headings exist. Still open: missing/invalid `page` handling (Deferred), testing strategy, E2E scope.
