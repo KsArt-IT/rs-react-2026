@@ -81,3 +81,32 @@
 - **Decision & justification:** A — see the "CI e2e job failing" entry. Basename comes from Vite's `BASE_URL` instead of a hardcoded path — student: "потому что Vite подставляет base из сборки, а при деплое он другой."
 - **Concepts explained:** Playwright assertions wait on their own (`toHaveURL` waits for the redirect). Student checked a reload (F5) on the live deep link `/characters/1`: it stays on the same page (Pages serves the `404.html` copy of `index.html`).
 - **TODO:** Heading locator `/characters/iu` is a substring match; consider `exact` or an anchored name once more headings exist. Still open: missing/invalid `page` handling (Deferred), testing strategy, E2E scope.
+
+## 2026-12-17 — Invalid `page` handling: case 1, missing `page`
+
+- **Did:** Decision only, no code yet. Revisits the item Deferred on 2026-12-16 (one case at a time).
+- **Options considered:** A) replace the URL with a valid one, B) treat it as page 1 and leave the URL alone, C) error or empty state. Criteria: URL matches the visible page, what someone opening a shared link sees, back button (`replace` vs `push`), what is known before vs after the API responds. Reading: `docs/router.md` → _Hooks_ (`useSearchParams`, replacing params); Rick & Morty API docs.
+- **Decision & justification:** `/characters` without `page` → A, replace the URL with `/characters?page=1` using `replace`, not `push` — "По ТЗ параметр страницы всегда должен быть в URL, даже по умолчанию (?page=1), и Feature 3 требует, чтобы URL всегда совпадал с видимой страницей."
+- **Concepts explained:** `replace` vs `push` for a corrective redirect. Student: "при push «назад» вернёт на /characters и снова редирект, застрянет."
+- **TODO:** Remaining cases: `?page=abc`, `?page=0`, `?page=999`.
+
+## 2026-12-17 — Invalid `page` handling: case 2, non-numeric / out-of-range values
+
+- **Did:** Decision only, no code yet.
+- **Options considered:** Same A/B/C and criteria as case 1.
+- **Decision & justification:** `?page=abc`, `?page=0` and any other invalid value (`-3`, `1.5`, empty string) → A, replace the URL with `?page=1` using `replace` — "B нарушает требование, что URL совпадает с экраном. C здесь не нужен: ничего не потеряно, человек хотел какой-то список, и первая страница ему подходит."
+- **Concepts explained:** —
+- **Strict parsing (student):** "парсить нужно строго, иначе Number('1abc') или parseInt пропустят мусор." So `2abc` is invalid and gets replaced. Correction made: `Number('1abc')` is `NaN` (it does not let it through); only `parseInt` does. The valid rule is a positive integer (`0` and `-3` are integers but invalid).
+- **Leading zeros (student):** `?page=02` → replace with `?page=2` using `replace` — "Намерение понятно, 02 однозначно означает вторую страницу, поэтому, в отличие от abc или 0, пользователя не нужно отправлять на первую страницу, сохраняется страница 2." So there are two outcomes: normalize an unambiguous value, reset a meaningless one to page 1.
+- **TODO:** Check that the parse rule also covers ` 2` (space) and the empty string (`Number('')` is `0`, already ruled invalid). Remaining case: `?page=999`.
+
+## 2026-12-17 — Invalid `page` handling: case 3, page beyond the last one
+
+- **Did:** Decision only, no code yet. This closes the item Deferred on 2026-12-16 (all four cases now decided).
+- **Options considered:** Same A/B/C and criteria as case 1, plus: an out-of-range page is only known after the API responds.
+- **Decision & justification:** `?page=999` → C, show "Страницы 999 не существует" with a link to `?page=1`, URL left as is — "значение выглядит валидным, и что страницы не существует, будет видно только после ответа API; не будем делать повторных запросов и не будем угадывать намерение пользователя."
+- **Concepts explained:** Checked the real API: `GET /api/character?page=999` returns HTTP 404 with `{"error":"There is nothing here"}`. There is no `info.pages` in that response, so "page not found" has to be detected from the error response itself.
+- **Error kinds (student):** "404 и 500 — промис выполняется успешно, а response.ok равен false, поэтому проверять нужно статус." Server error (5xx) → "Сервер не отвечает, попробуйте позже" + "Повторить"; network failure (`fetch` rejects) → "Нет соединения с интернетом" + "Повторить".
+- **404 ambiguity (student):** "по ответу сервера они не различаются… различать нужно по контексту запроса, который знает само приложение." Student named two ways to handle a 404 when page > 1: (X) one neutral message "Ничего не найдено на этой странице" + link to `?page=1`, no extra request; (Y) an extra request for page 1 to find out which case it is. **Chose X** — "как и для ?page=999, не будем угадывать и делать дополнительные запросы, тесты тоже проще." This replaces the earlier "Страницы 999 не существует" text: any 404 at page > 1 shows the neutral message. A 404 at page 1 means the search found nothing.
+- **API check:** a search with no matches (`?name=zzzzqqq`) and a search with too high a page (`?name=rick&page=99`) both return the same 404 `{"error":"There is nothing here"}` as `?page=999`.
+- **TODO:** Exact wording of the "search found nothing" message (page 1, 404). Next: plan Feature 3 (pagination).
