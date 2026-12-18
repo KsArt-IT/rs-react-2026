@@ -1,12 +1,13 @@
-import { Link, Outlet, useLocation } from 'react-router';
+import { Outlet } from 'react-router';
+import { CharacterList } from '../../components/CharacterList/CharacterList';
 import { ErrorMessage } from '../../components/ErrorMessage/ErrorMessage';
+import { Pagination } from '../../components/Pagination/Pagination';
 import { useCharacters } from '../../hooks/useCharacters';
 import { usePage } from '../../hooks/usePage';
 
 export function CharactersPage() {
   const page = usePage();
   const { state, retry } = useCharacters(page, '');
-  const { search } = useLocation();
 
   return (
     <div>
@@ -14,13 +15,10 @@ export function CharactersPage() {
         <h2>Characters</h2>
         {state.status === 'loading' && <output>Loading…</output>}
         {state.status === 'success' && (
-          <ul>
-            {state.data.results.map((character) => (
-              <li key={character.id}>
-                <Link to={{ pathname: String(character.id), search }}>{character.name}</Link>
-              </li>
-            ))}
-          </ul>
+          <>
+            <CharacterList characters={state.data.results} />
+            <Pagination page={page} totalPages={state.data.info.pages} />
+          </>
         )}
         {state.status === 'error' && <ErrorMessage kind={state.error} page={page} retry={retry} />}
       </section>
