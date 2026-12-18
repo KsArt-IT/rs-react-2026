@@ -75,6 +75,21 @@ describe('CharactersPage: data', () => {
   });
 });
 
+describe('CharactersPage: pagination', () => {
+  it('shows the pagination with the page from the URL and the total from the data', () => {
+    const data = { ...success.data, info: { count: 100, pages: 5 } };
+    renderPage('/characters?page=2', { status: 'success', data });
+
+    expect(screen.getByRole('navigation', { name: 'Pagination' })).toHaveTextContent('Page 2 of 5');
+  });
+
+  it('does not show the pagination until the data is loaded', () => {
+    renderPage('/characters?page=2', { status: 'loading' });
+
+    expect(screen.queryByRole('navigation', { name: 'Pagination' })).not.toBeInTheDocument();
+  });
+});
+
 describe('CharactersPage: errors', () => {
   it('shows "nothing found" without actions for a 404 on page 1', () => {
     renderPage('/characters?page=1', { status: 'error', error: 'not-found' });
