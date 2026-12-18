@@ -110,3 +110,67 @@
 - **404 ambiguity (student):** "по ответу сервера они не различаются… различать нужно по контексту запроса, который знает само приложение." Student named two ways to handle a 404 when page > 1: (X) one neutral message "Ничего не найдено на этой странице" + link to `?page=1`, no extra request; (Y) an extra request for page 1 to find out which case it is. **Chose X** — "как и для ?page=999, не будем угадывать и делать дополнительные запросы, тесты тоже проще." This replaces the earlier "Страницы 999 не существует" text: any 404 at page > 1 shows the neutral message. A 404 at page 1 means the search found nothing.
 - **API check:** a search with no matches (`?name=zzzzqqq`) and a search with too high a page (`?name=rick&page=99`) both return the same 404 `{"error":"There is nothing here"}` as `?page=999`.
 - **TODO:** Exact wording of the "search found nothing" message (page 1, 404). Next: plan Feature 3 (pagination).
+
+## 2026-12-17 — Where `page` is read and normalized (plan for Feature 3)
+
+- **Did:** Decision only, no code yet.
+- **Options considered:** Parse inside `CharactersPage` vs a separate function vs a custom hook. Criteria: how many jobs the page component already has, how easy the rules are to unit-test, what the page needs to know. Reading: `docs/router.md` → _Hooks_ (`useSearchParams`).
+- **Decision & justification:** Two layers. A pure `parsePage(raw: string | null)` returns the page number plus a flag that the URL needs fixing (missing / non-number / `0` → 1; `02` → 2, flagged). A small hook reads `useSearchParams`, calls `parsePage`, does the `replace` in an effect when needed, and returns the ready number; `CharactersPage` only calls the hook and passes `page` on to data loading — "Страница и так отвечает за поиск, список, пагинацию и Outlet; если ещё и разбирать строки и исправлять URL, она станет перегруженной, а правила нормализации сложно тестировать, потому что их придётся проверять через рендер."
+- **Concepts explained:** —
+- **Keeping other params (student):** "setSearchParams с функцией, копирую prev и меняю только page." Reminder given: copy with `new URLSearchParams(prev)` instead of mutating `prev`, and pass `{ replace: true }` as the second argument.
+- **TODO:** Define an explicit return type for `parsePage`. Student writes `parsePage` with unit tests first, then the hook.
+
+## 2026-12-17 — `parsePage` with unit tests (Feature 3, step 1)
+
+- **Did:** Student wrote `src/utils/parsePage.ts` (strict check `/^\d+$/u`, then `Number.isSafeInteger` and `>= 1`, canonical check `String(value) !== raw`), the `ParsedPage` type in `src/types/page.ts`, `DEFAULT_PAGE` in `src/constants/page.ts`, and `parsePage.test.ts` (canonical values, `null`, 10 invalid inputs incl. `+2` and `1e2`, leading zeros `02`/`002`/`010`, beyond the safe integer range). Reviewed: tests 20/20, lint and format clean (rerun by me).
+- **Options considered:** — (implements the "Where `page` is read and normalized" decision)
+- **Decision & justification:** Follows that entry. New edge case decided in code: whitespace (` 2`, `2 `) resets to page 1, while leading zeros keep the page — student: "пробел невидим в ссылке, это скорее ошибка копирования, чем намерение."
+- **Concepts explained:** —
+- **TODO:** The hook (`useSearchParams` + `replace` in an effect), then wire it into `CharactersPage`.
+
+## 2026-12-17 — `usePage` hook (Feature 3, step 2)
+
+- **Did:** Student wrote `src/hooks/usePage.ts`. It reads `useSearchParams` and calls `parsePage`. When `shouldReplace` is true, an effect calls `setSearchParams` with a function (copies `prev` via `new URLSearchParams(prev)`, sets only `page`) and `{ replace: true }`. Returns `number`. Reviewed: correct, and there is no loop.
+- **Options considered:** — (implements the "Where `page` is read and normalized" decision)
+- **Decision & justification:** Follows that entry. Student's no-loop reasoning: "после replace URL каноничный, parsePage возвращает shouldReplace: false, и эффект выходит сразу."
+- **Concepts explained:** Correction to the student's claim that the effect fires "on every page change". `setSearchParams` is in the deps, and in react-router 8.5 its identity depends on `[navigate, searchParams]`. So the effect runs again on **any** query change (for example a future `?search=`), not only when `page` changes. That is harmless because of the early `return`.
+- **URL cases (student):** "Меняем только page, остальное сохраняем." `/characters` → `get('page')` is `null` → `parsePage` gives 1 + `shouldReplace` → `?page=1`. `?search=rick` without `page` → `prev` keeps `search`, `set` adds `page`. Invalid `page` → `set` overwrites only `page`, `search` untouched. Canonical `page` → the effect returns at once, URL unchanged. Reviewed: correct.
+- **Hook return on `/characters` (student):** "На обоих рендерах хук возвращает 1, значит page не меняется." Correct: render 1 is before the `replace`, render 2 is on `?page=1`, and both return 1.
+- **TODO:** What data loading depends on is decided in the next entry. Next: a hook test with `renderHook` + `MemoryRouter`. Next: a hook test with `renderHook` + `MemoryRouter` (URL fixed, history entry replaced, other params kept). Then wire `usePage` into `CharactersPage`.
+
+## 2026-12-17 — What data loading depends on
+
+- **Did:** Decision only, no code yet.
+- **Options considered:** A) values: the `page` number from `usePage` (later the `search` string); B) the whole `searchParams` object. Criteria: number of requests on `/characters` (the URL changes but `page` stays the same), how React compares dependencies, query params that do not affect the API response. Reading: react.dev → _Removing Effect Dependencies_, `useEffect` reference; `docs/router.md` → _Hooks_ (`useSearchParams`).
+- **Decision & justification:** A — "запрос зависит только от того, что реально уходит в API." Student's reasoning: on `/characters`, A sends one request (`page` is 1 before and after the `replace`) and B sends two (after the `replace`, `searchParams` is a new object), so B also needs the first request cancelled. Any query param that does not affect the API would trigger an extra request with B.
+- **Concepts explained:** Student: "React сравнивает зависимости через Object.is: числа и строки по значению, объекты по ссылке." Correct. Added: A still needs cleanup in the effect (`AbortController` or an ignore flag). The effect runs twice in dev StrictMode, and when the page changes quickly an older response can arrive after a newer one.
+- **TODO:** Hook test (`renderHook` + `MemoryRouter`), then wire `usePage` and loading into `CharactersPage`.
+
+## 2026-12-17 — How the `usePage` test sees the URL and history
+
+- **Did:** Decision only, no test code yet.
+- **Options considered:** Question asked: how can the test see the URL and replace vs push when `renderHook` returns only the hook's value? Reading: `docs/router.md` → _Hooks_ (`useLocation`, `useNavigationType`, `useNavigate`); RTL `renderHook` `wrapper` option.
+- **Decision & justification:** A `wrapper` with `MemoryRouter` (`initialEntries`) and a small probe component next to the hook. The probe stores `useLocation()`, `useNavigationType()` (`'REPLACE'` / `'PUSH'`) and `useNavigate()` — "через сам renderHook их не узнать."
+- **Concepts explained:** —
+- **`useNavigate` in the probe (student):** "чтобы проверить, что хук заменил запись в истории, а не добавил новую."
+- **Back-navigation scenario (student):** `initialEntries: ['/start', '/characters']`, the current entry is the last one ("с одной записью navigate(-1) некуда идти, и тест ничего бы не доказал"). Replace → history `['/start', '/characters?page=1']`, so back lands on `/start`. Push → `['/start', '/characters', '/characters?page=1']`, so back lands on `/characters`, where the hook fires again and the URL ends up as `/characters?page=1`. The test asserts `pathname === '/start'` — "при push пользователь застрял бы на списке и не смог уйти назад." Reviewed: correct.
+- **TODO:** Done in the next entry.
+
+## 2026-12-17 — `usePage` hook test (Feature 3, step 3)
+
+- **Did:** Student wrote `src/hooks/usePage.test.tsx`. A `setup(entries)` helper renders the hook in a `MemoryRouter` wrapper with a `Probe` component. In an effect, `Probe` copies `useLocation()`, `useNavigationType()` and `useNavigate()` into a spy object. 5 tests: canonical `?page=5` (URL untouched, `'POP'`), missing page → `?page=1`, `02` → `?page=2` with value 2, `?search=rick` → `?search=rick&page=1`, and `['/start', '/characters?page=abc']` → `'REPLACE'`, then `navigate(-1)` inside `act()` lands on `/start`. Reviewed: tests 25/25, lint and format clean (rerun by me).
+- **Options considered:** — (implements the "How the `usePage` test sees the URL and history" entry)
+- **Decision & justification:** Follows that entry.
+- **Concepts explained:** Review notes: (1) the `abc` case checks only history, not the value 1 or `?page=1`; (2) `spy as RouterSpy` casts away the `Partial`, so the types promise fields that may not be set yet; (3) the `initialIndex` parameter is never passed by any test; (4) `navigationType: string` could use the router's own type.
+- **Failing on purpose (student):** with a temporary `replace: false` the history test fails at the first assertion: "expected 'PUSH' to be 'REPLACE'". Noted: the test stops there, so the `navigate(-1)` → `/start` check never ran with push.
+- **Back-navigation check with push (student):** with the `navigationType` assertion commented out, the test fails with "expected '/characters' to be '/start'". That matches the student's prediction: going back lands on `/characters`, and the hook replaces it again.
+- **Review notes fixed (student):** all four. (1) The `abc` test now also checks the value 1, `?page=1` and `NavigationType.Replace`. (2) The cast is gone: `let snapshot: RouterSnapshot | null` and a `getRouter()` that throws "Probe has not rendered" and reads the latest snapshot on every call. (3) `initialIndex` was removed. (4) `navigationType` is typed with the router's `NavigationType` (`Pop`, `Push`, `Replace`). `replace: true` and the commented assertion were restored. Checked by me: tests 25/25, lint, format and `tsc --noEmit` clean.
+- **TODO:** Optional: the history test name no longer covers the `abc` normalization it now checks. Next: wire `usePage` into `CharactersPage` and plan data loading (deps on `page`, with cleanup).
+
+## 2026-12-17 — End of session: open decisions
+
+- **Did:** Session closed. Code from this session: `usePage` hook and its test (not committed yet, along with `parsePage`, its type, the constant and its tests).
+- **Options considered:** Where the request code lives: A) inside `CharactersPage` (effect, `fetch`, loading/error state); B) a separate API function (e.g. `fetchCharacters(page, signal)`), with the effect and state in the page; C) the API function plus a custom hook (e.g. `useCharacters(page)`) that returns ready state. Criteria: what can be tested without rendering the page or mocking `fetch` in every test; where the 404 / 5xx / network distinction lives; how many jobs stay in `CharactersPage`; what changes if a query library comes later. Reading: react.dev → _Reusing Logic with Custom Hooks_, _You Might Not Need an Effect_ (fetching data).
+- **Decision & justification:** Deferred by student — revisit at the start of the next session, before wiring `usePage` into `CharactersPage`.
+- **Concepts explained:** —
+- **TODO:** Testing strategy (unit/RTL vs E2E split, network mocking) — Unresolved (not student's call), not asked yet. E2E scope and structure (Playwright) — Unresolved (not student's call), not asked yet. Exact wording of the "search found nothing" message is still open.
