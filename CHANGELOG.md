@@ -234,3 +234,30 @@
 - **Test for page 1 → 2 → 1 (student):** "shows loading when going back to a page whose data was shown before": page 1 succeeds, rerender to 2 (pending), rerender to 1, and the state is `{ status: 'loading' }`. Student checked that it fails without `setSettled(null)` in the cleanup, then restored it. Checked by me: tests 62/62, lint, format and `tsc --noEmit` clean.
 - **Uncovered `throw error` (student):** A — leave it without a test. Options: A) no test, B) a test with a plain `Error` that checks the hook stays in `loading` and the error is not swallowed. Criteria: what B would really prove, how Vitest treats an unhandled rejection, cost vs value. Reading: Vitest docs → unhandled errors; Node `unhandledRejection`. Reason: "тест B упирался бы в необработанное отклонение промиса, которое Vitest засчитывает как падение всего прогона, поэтому его пришлось бы перехватывать, и это хрупкий код ради одной строки throw error."
 - **TODO:** Wire `usePage` + `useCharacters` into `CharactersPage` (render each state with an exhaustive `switch`, "Повторить" → `retry`).
+
+## 2026-12-18 — Error text for `CharactersPage` (`describeError`)
+
+- **Did:** Decision only, no code yet. The hook (`useCharacters`, `requestKey`, `CharactersState`) was committed by the student before this step.
+- **Options considered:** Where the error text is chosen: in the hook, in the page, or in a separate function; the `not-found` text depends on context that the hook does not keep (`kind` only).
+- **Decision & justification:** A separate function called by the page: `describeError(kind, page)` returns `{ message, action }`, with `action` one of `'retry' | 'first-page' | 'none'`. 404 at page 1 → "Nothing found for this search." with no action; 404 at page > 1 → "Nothing found on this page." with a link to the first page; the other kinds → "Retry". This closes the open TODO on the "search found nothing" wording. The texts are now in English, like the rest of the UI (`Characters`, `About`, `Character details`); the earlier Russian wording was for planning.
+- **Concepts explained:** —
+- **TODO:** Done in the next entry.
+
+## 2026-12-18 — `describeError` with unit tests
+
+- **Did:** Student wrote `src/utils/describeError.ts` (`switch` on `kind`, `not-found` split by `page === 1`, `default: return kind satisfies never`), `ErrorAction` / `ErrorView` in `src/types/error.ts`, and `src/utils/describeError.test.ts` (8 tests: both `not-found` cases, a table for the three retry kinds with their messages, and a table checking those three do not depend on `page`). English messages: "The server could not handle the request, please try again later.", "No internet connection. Check it and try again.", "Could not process the server response." Checked by me: tests 70/70, lint, format and `tsc --noEmit` clean.
+- **Options considered:** — (implements the "Error text for `CharactersPage`" entry)
+- **Decision & justification:** Follows that entry.
+- **Concepts explained:** `kind satisfies never` checks exhaustiveness and also types the `return` as `never`, so no unreachable `throw` is needed. Noted: at page 1 with an empty search the text says "for this search"; the API does not return 404 for page 1 without a search, so this case is not expected.
+- **First-page link (student):** a small `withPage(params, page)` that returns a new `URLSearchParams`: sets `page` (replacing an existing one) and keeps the other params. `usePage` will reuse it: `setSearchParams((prev) => withPage(prev, page), { replace: true })`, so the "keep other params" rule lives in one place.
+- **Where list links lead (student):** B — every navigation inside the list (first-page link, pagination, search change) goes to `/characters?…` and closes the details. Options: A) same pathname, only the query changes, details stay open; B) `/characters?…`, details close. Criteria: whether the open item still belongs to the new list, what a `to={{ search }}` link without a pathname resolves to, consistency with pagination links. Reading: `docs/router.md` → _API Reference_, `Link`. Reason: "выбранный элемент относился к прежней странице и результатам, так что оставлять его открытым после смены списка странно."
+- **Concepts explained:** `usePage`'s own correction (`?page=02` → `?page=2` on `/characters/42`) is not list navigation: `setSearchParams` keeps the pathname, so the details stay open there.
+- **TODO:** Done in the next entry.
+
+## 2026-12-18 — `withPage` and the `usePage` refactor
+
+- **Did:** Student wrote `src/utils/withPage.ts` (copies the params, `set('page', …)`, returns the copy) with 3 tests (adds `page` next to `search`, replaces an existing `page`, does not change the original). `usePage` now calls `setSearchParams((prev) => withPage(prev, page), { replace: true })`. The `usePage` tests were not changed and still pass. Checked by me: tests 73/73, lint, format and `tsc --noEmit` clean.
+- **Options considered:** — (implements the "First-page link" note in the `describeError` entry)
+- **Decision & justification:** Follows that entry.
+- **Concepts explained:** A refactor checked by unchanged tests: the old `usePage` tests already describe the "keep other params" behavior, so they prove the refactor kept it.
+- **TODO:** Wire `usePage` + `useCharacters` + `describeError` into `CharactersPage` (exhaustive `switch` on `action`, the first-page link to `/characters?…`), with page tests that mock `useCharacters`.
