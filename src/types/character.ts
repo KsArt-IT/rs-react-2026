@@ -1,3 +1,5 @@
+import type { ApiErrorKind } from './api';
+
 export interface Character {
   id: number;
   name: string;
@@ -15,3 +17,8 @@ export interface CharactersResponse {
   info: CharactersInfo;
   results: Character[];
 }
+
+export type CharactersState =
+  | { status: 'loading' }
+  | { status: 'success'; data: CharactersResponse }
+  | { status: 'error'; error: ApiErrorKind };
