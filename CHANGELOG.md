@@ -273,3 +273,27 @@
 - **Note 1 (student):** `''` is a deliberate stub until Feature 5. Until then, opening `?search=rick` shows the full, unfiltered list while the URL has `search=rick`, and the page's links keep that param. **Deferred by student** — revisit with Feature 5 (search).
 - **Note 2 (student):** rewritten. `ErrorMessage` now has a `renderAction` function: a `switch` on `action` (`'retry'` → button, `'first-page'` → link, `'none'` → `null`, `default: return action satisfies never`); `withPage(searchParams, 1)` is computed in the component. Checked by me: tests 81/81, lint, format and `tsc --noEmit` clean. Reason (student): with the old `&&` checks, a new action "скомпилировался бы, а на экране для нового действия не появилось бы ни кнопки, ни ссылки" — nothing would signal it; the `never` check breaks the build instead.
 - **TODO:** Note 3 (optional): the page test for the first-page link could also check that the details close; the `App` test already covers it.
+
+## 2026-12-18 — Pagination controls (Feature 3)
+
+- **Did:** Decision only, no code yet.
+- **Options considered:** A) `<Link>` with a ready address built by `withPage`; B) `<button>` that calls `navigate` / `setSearchParams` on click. Criteria: open in a new tab / copy the link, what a screen reader announces, fit with the "list navigation goes to `/characters?…` and closes the details" rule, how to test it. Reading: `docs/router.md` → _API Reference_ (`Link`, `useNavigate`); MDN `<a>` vs `<button>` accessibility.
+- **Decision & justification:** A — "у элемента есть настоящий href, доступны «открыть в новой вкладке», «копировать адрес»"; a screen reader says "link, page 3", which is honest because the URL changes. Address: `{ pathname: '/characters', search: withPage(searchParams, n).toString() }`, the same rule as "Go to the first page". Total pages from `info.pages` in the success response; current page marked with `aria-current="page"`; first/last edges with `aria-disabled`. Tests: `href` without clicking (`/characters?page=3&search=rick`) plus one click that checks the navigation and that the details close.
+- **Concepts explained:** `aria-disabled` only announces the state. A `<Link>` with `aria-disabled` still has an `href` and still navigates on click or Enter, so a disabled edge needs no `href` at all (e.g. plain text instead of a link).
+- **TODO:** Done in the next entry.
+
+## 2026-12-18 — `Pagination` and `CharacterList` (Feature 3)
+
+- **Did:** Student wrote `src/components/Pagination/Pagination.tsx`: `<nav aria-label="Pagination">` with Previous / "Page N of M" / Next. A `Step` renders a `<Link>` to `/characters` with `withPage`, or a `<span aria-disabled="true">` without `href` at the edges. The list moved into `src/components/CharacterList/CharacterList.tsx`. `CharactersPage` shows the list and pagination only on `success` (`totalPages` from `info.pages`). Tests: `Pagination.test.tsx` (5: text, both `href`s keeping `search`, a Next click that goes to page 3 and closes the details, both edges without a link) and 2 new page tests (page from the URL + total from the data; hidden while loading). Checked by me: tests 88/88, coverage 97.05%, lint, format and `tsc --noEmit` clean.
+- **Options considered:** — (implements the "Pagination controls" entry)
+- **Decision & justification:** Follows that entry. Changed in code: Previous/Next with a "Page N of M" text instead of numbered page links, so `aria-current="page"` has no element to go on.
+- **Concepts explained:** Review notes: `aria-disabled` on a plain `<span>` (no role) is not announced by screen readers; it only has meaning on an element with an interactive role (e.g. `role="link"`). The edges themselves are handled correctly: no `href`, so nothing can navigate.
+- **TODO:** Optional: the `aria-disabled` note. Next: Feature 4 (details view).
+
+## 2026-12-18 — `CharacterCard`
+
+- **Did:** Student wrote `src/components/CharacterCard/CharacterCard.tsx`: the whole card is one `<Link>` to the relative `:id` with the current query; image with `alt=""`, fixed `width`/`height` and `loading="lazy"`; `<h3>` name and a "status · species" line. The link is named by the name (`aria-labelledby`) and described by the info line (`aria-describedby`) via `useId`. `CharacterList` now renders a card per item. Tests: `CharacterCard.test.tsx` (3: a click anywhere on the card opens `/characters/7?page=2&search=rick`, accessible name and description, the image is decorative so the name is not read twice). Existing page tests still find the link by the name. Checked by me: tests 91/91, lint, format and `tsc --noEmit` clean.
+- **Options considered:** — (presentation of a list item, no gated choice)
+- **Decision & justification:** Student's own layout. Decorative image: "so the name is not read twice" (from the test name).
+- **Concepts explained:** —
+- **TODO:** Commit pagination + card. Next: Feature 4 (details view).
