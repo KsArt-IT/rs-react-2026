@@ -297,3 +297,35 @@
 - **Decision & justification:** Student's own layout. Decorative image: "so the name is not read twice" (from the test name).
 - **Concepts explained:** —
 - **TODO:** Commit pagination + card. Next: Feature 4 (details view).
+
+## 2026-12-18 — End of session: open decisions
+
+- **Did:** Session closed. Done today: `fetchCharacters` + `ApiError`, `useCharacters`, `describeError`, `withPage`, `ErrorMessage`, `Pagination`, `CharacterList`, `CharacterCard`, all wired into `CharactersPage` and committed by the student. Feature 3 (pagination) is complete.
+- **Options considered:** —
+- **Decision & justification:** —
+- **Concepts explained:** —
+- **TODO:** Feature 4 (details view: `useCharacter(id)` on the same layout, loading indicator, close control). Search (Feature 5): the `useCharacters(page, '')` stub is Deferred by student until then. E2E scope and structure (Playwright) — Unresolved (not student's call), not asked yet. Testing strategy: the unit/RTL layers and network mocking are decided (API function with mocked `fetch`, hooks with a mocked API function, page with a mocked hook, one `App` integration test); the E2E split is still Unresolved (not student's call).
+
+## 2026-12-19 — Details close control (Feature 4)
+
+- **Did:** Decision only, no code yet.
+- **Options considered:** A) a `<Link>` to `/characters?…` with the current query; B) a button calling `navigate(-1)`. Criteria: opening `/characters/42?page=3` from a bookmark with no history (or another site before it), what the user sees after paging before opening the details, what the browser Back button does next, how to test it. Reading: `docs/router.md` → _API Reference_ (`Link`, `useNavigate`).
+- **Decision & justification:** A — "она всегда ведёт на список той же страницы (даже при открытии из закладки без истории), «Назад» в браузере предсказуемо возвращает на открытую деталь, а проверяется она просто: по href и одним кликом без настройки истории."
+- **Concepts explained:** —
+- **TODO:** Invalid `:id` handling — see the next entry.
+
+## 2026-12-19 — Invalid `:id` in the details (Feature 4)
+
+- **Did:** Decision only, no code yet.
+- **Options considered:** A) an error message inside the details panel, the list keeps working; B) the app-wide 404 page; C) silently close the details (`replace` to `/characters?…`). Criteria: what is known before vs after the request (does `abc` need a request at all), what a person opening someone's broken link understands, whether the screen matches the URL, what can be reused (`parsePage`-like check, `ApiError`, `describeError`).
+- **Decision & justification:** A for both cases — `abc` / `0` are rejected from the URL with no request; `99999` is known only after the API's 404. Both show "Character not found." in the details panel without closing it — "список рядом работает, человек понимает, что именно не нашлось, экран совпадает с URL." Planned pieces: `parseId`, `ApiError('not-found')`, `describeDetailsError`.
+- **Concepts explained:** `parseId` and `describeDetailsError` are new; they follow the existing `parsePage` and `describeError`.
+- **TODO:** Student writes the details layer (API function for one character, `parseId`, `useCharacter`, `describeDetailsError`, `CharacterDetails` with the close link) with tests.
+
+## 2026-12-19 — Details layer + shared `useRequest` (Feature 4)
+
+- **Did:** Student wrote `fetchCharacter(id, signal)` (shared `requestJson` with a body guard, plus `isCharacterProfile`), `CharacterProfile`, `parseId` (strict `^[1-9]\d*$`, safe integer), `describeDetailsError` (`not-found` → "Character not found.", the other kinds reuse the list texts), `CharacterInfo`, and `CharacterDetails` (`<aside aria-label>`, Close `<Link>` to `/characters` with the current query, loading / success / error states). Loading moved into a generic `useRequest(key, load)`. `useCharacters` and `useCharacter` are thin wrappers over it. `attempt` is now its own field next to `key`, so `requestKey` lost its third argument. `RequestState<T>` is shared, and `ErrorMessage` now takes a ready `view`. Review: an invalid id first showed one "Loading…" frame (an async `Promise.reject` in the hook). The student fixed it: `parseId` → `null` renders "Character not found." directly, and the hook lives in a child `CharacterBody` so it is never called conditionally. Checks: 125/125 tests, lint, format and `tsc` clean, coverage about 96% (only the planned rethrow line is uncovered).
+- **Options considered:** Student's own refactor (no options presented by the coach). The point checked was how `load` reaches the effect: as an effect dependency, or through `useEffectEvent`.
+- **Decision & justification:** `useEffectEvent(load)` — "load — стрелочная функция, которую useCharacters и useCharacter создают заново на каждом рендере; в зависимостях эффект перезапускался бы на каждом рендере, отменял бы текущий запрос и слал новый — бесконечный цикл. useEffectEvent даёт всегда свежую load, но не делает её зависимостью, поэтому эффект перезапускается только при смене key или attempt."
+- **Concepts explained:** Why an async rejection still costs one loading render. Why `isRecord` after `isCharacter` only matters to TypeScript.
+- **TODO:** Student commits Feature 4. Next: Feature 5 (search, replaces the `''` stub). Still open: E2E scope/structure and the E2E part of testing strategy — Unresolved (not student's call), not asked yet.
