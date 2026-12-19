@@ -1,9 +1,13 @@
 import { API_URL } from '../constants/api';
-import type { Character, CharactersResponse } from '../types/character';
+import type { Character, CharacterProfile, CharactersResponse } from '../types/character';
 import { ApiError } from './ApiError';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
+}
+
+function hasName(value: unknown): value is { name: string } {
+  return isRecord(value) && typeof value.name === 'string';
 }
 
 function isCharacter(value: unknown): value is Character {
@@ -28,19 +32,24 @@ function isCharactersResponse(value: unknown): value is CharactersResponse {
   );
 }
 
-export async function fetchCharacters(
-  page: number,
-  search: string,
-  signal: AbortSignal,
-): Promise<CharactersResponse> {
-  const params = new URLSearchParams({ page: String(page) });
-  if (search) {
-    params.set('name', search);
-  }
+function isCharacterProfile(value: unknown): value is CharacterProfile {
+  return (
+    isCharacter(value) &&
+    isRecord(value) &&
+    typeof value.gender === 'string' &&
+    hasName(value.origin) &&
+    hasName(value.location)
+  );
+}
 
+async function requestJson<T>(
+  url: string,
+  signal: AbortSignal,
+  isBody: (value: unknown) => value is T,
+): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`${API_URL}/character?${params.toString()}`, { signal });
+    response = await fetch(url, { signal });
   } catch (error) {
     if (signal.aborted) {
       throw error;
@@ -65,8 +74,24 @@ export async function fetchCharacters(
   }
   signal.throwIfAborted();
 
-  if (!isCharactersResponse(body)) {
+  if (!isBody(body)) {
     throw new ApiError('invalid-response');
   }
   return body;
+}
+
+export function fetchCharacters(
+  page: number,
+  search: string,
+  signal: AbortSignal,
+): Promise<CharactersResponse> {
+  const params = new URLSearchParams({ page: String(page) });
+  if (search) {
+    params.set('name', search);
+  }
+  return requestJson(`${API_URL}/character?${params.toString()}`, signal, isCharactersResponse);
+}
+
+export function fetchCharacter(id: number, signal: AbortSignal): Promise<CharacterProfile> {
+  return requestJson(`${API_URL}/character/${id}`, signal, isCharacterProfile);
 }

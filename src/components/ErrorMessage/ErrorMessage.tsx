@@ -1,13 +1,10 @@
 import type { ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import type { ApiErrorKind } from '../../types/api';
-import type { ErrorAction } from '../../types/error';
-import { describeError } from '../../utils/describeError';
+import type { ErrorAction, ErrorView } from '../../types/error';
 import { withPage } from '../../utils/withPage';
 
 interface ErrorMessageProps {
-  kind: ApiErrorKind;
-  page: number;
+  view: ErrorView;
   retry: () => void;
 }
 
@@ -36,8 +33,8 @@ function renderAction({ action, retry, firstPageSearch }: ActionProps): ReactNod
   }
 }
 
-export function ErrorMessage({ kind, page, retry }: ErrorMessageProps) {
-  const { message, action } = describeError(kind, page);
+export function ErrorMessage({ view, retry }: ErrorMessageProps) {
+  const { message, action } = view;
   const [searchParams] = useSearchParams();
   const firstPageSearch = withPage(searchParams, 1).toString();
 

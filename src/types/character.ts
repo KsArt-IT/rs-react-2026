@@ -1,4 +1,4 @@
-import type { ApiErrorKind } from './api';
+import type { RequestState } from './request';
 
 export interface Character {
   id: number;
@@ -18,7 +18,12 @@ export interface CharactersResponse {
   results: Character[];
 }
 
-export type CharactersState =
-  | { status: 'loading' }
-  | { status: 'success'; data: CharactersResponse }
-  | { status: 'error'; error: ApiErrorKind };
+export type CharactersState = RequestState<CharactersResponse>;
+
+export interface CharacterProfile extends Character {
+  gender: string;
+  origin: { name: string };
+  location: { name: string };
+}
+
+export type CharacterState = RequestState<CharacterProfile>;
