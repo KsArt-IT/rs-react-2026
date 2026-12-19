@@ -1,6 +1,6 @@
-import type { Character, CharactersResponse } from '../types/character';
+import type { Character, CharacterProfile, CharactersResponse } from '../types/character';
 import { ApiError } from './ApiError';
-import { fetchCharacters } from './characters';
+import { fetchCharacter, fetchCharacters } from './characters';
 
 function makeCharacter(id: number): Character {
   return { id, name: `Character ${id}`, status: 'Alive', species: 'Human', image: `${id}.png` };
@@ -9,6 +9,13 @@ function makeCharacter(id: number): Character {
 const validBody: CharactersResponse = {
   info: { count: 2, pages: 1 },
   results: [makeCharacter(1), makeCharacter(2)],
+};
+
+const profile: CharacterProfile = {
+  ...makeCharacter(7),
+  gender: 'Male',
+  origin: { name: 'Earth (C-137)' },
+  location: { name: 'Citadel of Ricks' },
 };
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -32,6 +39,10 @@ function load(page = 1, search = '') {
   return fetchCharacters(page, search, new AbortController().signal);
 }
 
+function loadCharacter() {
+  return fetchCharacter(7, new AbortController().signal);
+}
+
 beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);
@@ -41,7 +52,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('fetchCharacters: request', () => {
+describe('fetchCharacters', () => {
   it('returns the parsed body on success', async () => {
     fetchMock.mockResolvedValue(jsonResponse(validBody));
 
@@ -75,7 +86,7 @@ describe('fetchCharacters: request', () => {
   });
 });
 
-describe('fetchCharacters: errors', () => {
+describe('errors (one code path for fetchCharacters and fetchCharacter)', () => {
   it.each([
     ['not-found', 404],
     ['server', 500],
@@ -122,7 +133,7 @@ describe('fetchCharacters: errors', () => {
   });
 });
 
-describe('fetchCharacters: cancellation', () => {
+describe('cancellation (one code path for fetchCharacters and fetchCharacter)', () => {
   it('rethrows the original abort error when fetch is aborted', async () => {
     const controller = new AbortController();
     const abortError = new DOMException('Aborted', 'AbortError');
@@ -160,5 +171,25 @@ describe('fetchCharacters: cancellation', () => {
 
     await expect(result).rejects.toMatchObject({ name: 'AbortError' });
     await expect(result).rejects.not.toBeInstanceOf(ApiError);
+  });
+});
+
+describe('fetchCharacter', () => {
+  it('requests the character by id and returns the parsed body', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(profile));
+
+    await expect(loadCharacter()).resolves.toEqual(profile);
+
+    expect(lastUrl().pathname).toMatch(/\/character\/7$/u);
+  });
+
+  it.each([
+    ['without a gender', { ...profile, gender: undefined }],
+    ['without an origin name', { ...profile, origin: {} }],
+    ['without a location', { ...profile, location: undefined }],
+  ])('maps a character %s to invalid-response', async (_title, body) => {
+    fetchMock.mockResolvedValue(jsonResponse(body));
+
+    await expect(loadCharacter()).rejects.toMatchObject({ kind: 'invalid-response' });
   });
 });
