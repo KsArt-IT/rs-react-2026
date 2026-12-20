@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { useCharacters } from '../../hooks/useCharacters';
@@ -47,12 +47,20 @@ beforeEach(() => {
 
 describe('CharactersPage: data', () => {
   it.each([
-    ['/characters', 1],
-    ['/characters?page=02', 2],
-  ])('asks for the normalized page when the URL is %j', (url, page) => {
+    ['/characters', 1, ''],
+    ['/characters?page=02', 2, ''],
+    ['/characters?page=2&search=rick', 2, 'rick'],
+    ['/characters?search=%20rick%20', 1, 'rick'],
+  ])('asks for the normalized page and search when the URL is %j', (url, page, search) => {
     renderPage(url, { status: 'loading' });
 
-    expect(useCharactersMock).toHaveBeenCalledWith(page, '');
+    expect(useCharactersMock).toHaveBeenCalledWith(page, search);
+  });
+
+  it('shows the search form with the search from the URL', () => {
+    renderPage('/characters?page=1&search=rick', { status: 'loading' });
+
+    expect(screen.getByRole('searchbox', { name: 'Search by name' })).toHaveValue('rick');
   });
 
   it('shows a loading indicator while loading', () => {
@@ -94,9 +102,10 @@ describe('CharactersPage: errors', () => {
   it('shows "nothing found" without actions for a 404 on page 1', () => {
     renderPage('/characters?page=1', { status: 'error', error: 'not-found' });
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Nothing found for this search.');
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
-    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent('Nothing found for this search.');
+    expect(within(alert).queryByRole('button')).not.toBeInTheDocument();
+    expect(within(alert).queryByRole('link')).not.toBeInTheDocument();
   });
 
   it('links to the first page, keeping the search and closing the details', async () => {

@@ -63,6 +63,33 @@ describe('App routing skeleton', () => {
   });
 });
 
+describe('App: search', () => {
+  it('asks the API for the search from the URL', () => {
+    renderAt('/characters?page=2&search=rick');
+
+    expect(fetchCharacters).toHaveBeenCalledWith(2, 'rick', expect.any(AbortSignal));
+  });
+
+  it('fixes the search and the page of a messy URL, both at once', () => {
+    renderAt('/characters?page=abc&search=%20rick%20');
+
+    expect(screen.getByTestId('location')).toHaveTextContent('/characters?page=1&search=rick');
+    expect(fetchCharacters).toHaveBeenLastCalledWith(1, 'rick', expect.any(AbortSignal));
+  });
+
+  it('searches from page 1, puts it into the URL, and closes the details', async () => {
+    renderAt('/characters/5?page=3&search=rick');
+
+    const field = screen.getByRole('searchbox', { name: 'Search by name' });
+    await userEvent.clear(field);
+    await userEvent.type(field, 'morty{Enter}');
+
+    expect(screen.getByTestId('location')).toHaveTextContent('/characters?page=1&search=morty');
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+    expect(fetchCharacters).toHaveBeenLastCalledWith(1, 'morty', expect.any(AbortSignal));
+  });
+});
+
 describe('App: a bad :id', () => {
   const character = {
     id: 1,
