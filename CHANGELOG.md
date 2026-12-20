@@ -369,3 +369,11 @@
 - **Decision & justification:** Student's choice: canonicalize `search` like `page`, so the address bar matches what is sent to the API. Moving the page reset out of `withSearch` keeps the URL fix from losing the current page.
 - **Concepts explained:** `setSearchParams(fn)` passes the hook's `searchParams` from that render into `fn`, not the latest URL. When `usePage` and `useSearch` both fix a URL in one commit (`?page=02&search=%20rick`), the second navigation is built from the old params and overwrites the first. The next render repairs the rest. The result is right and all steps are `replace`, but it takes an extra round.
 - **TODO:** Commit Feature 5. Next: About (Feature 6), 404 (Feature 7), E2E scope and structure — Unresolved (not student's call), not asked yet.
+
+## 2026-12-20 — About page (Feature 6)
+
+- **Did:** Student filled `About`: a short app description, an author link (GitHub), and a link to the RS School React course. Both are external links with `target="_blank" rel="noreferrer"`, and their URLs live in `src/constants/links.ts`. New `App` test: open About from the header navigation and go back to the list through the "Characters" link. Checks: 155/155 tests, lint, format and `tsc` clean.
+- **Options considered:** — (no design fork; the page content follows the task).
+- **Decision & justification:** Student's own layout and text.
+- **Concepts explained:** —
+- **TODO:** Review nits (optional): no test checks the course link's `href`, a lone "." after the course link, and nothing tells the user that a link opens a new tab. Commit Feature 6. Next: 404 (Feature 7), then the E2E scope and structure — Unresolved (not student's call), not asked yet.
