@@ -44,6 +44,18 @@ describe('App routing skeleton', () => {
     expect(screen.getByRole('heading', { name: 'About' })).toBeInTheDocument();
   });
 
+  it('opens About from the navigation and returns to the list from it', async () => {
+    renderAt('/characters?page=1');
+    const nav = screen.getByRole('navigation');
+
+    await userEvent.click(within(nav).getByRole('link', { name: 'About' }));
+    expect(screen.getByTestId('location')).toHaveTextContent('/about');
+    expect(screen.getByRole('heading', { name: 'About' })).toBeInTheDocument();
+
+    await userEvent.click(within(nav).getByRole('link', { name: 'Characters' }));
+    expect(screen.getByTestId('location')).toHaveTextContent('/characters?page=1');
+  });
+
   it('renders 404 for an unknown path', () => {
     renderAt('/nope');
     expect(screen.getByRole('heading', { name: '404' })).toBeInTheDocument();
