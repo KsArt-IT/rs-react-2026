@@ -2,8 +2,10 @@ import { Outlet } from 'react-router';
 import { CharacterList } from '../../components/CharacterList/CharacterList';
 import { ErrorMessage } from '../../components/ErrorMessage/ErrorMessage';
 import { Pagination } from '../../components/Pagination/Pagination';
+import { SearchForm } from '../../components/SearchForm/SearchForm';
 import { useCharacters } from '../../hooks/useCharacters';
 import { usePage } from '../../hooks/usePage';
+import { useSearch } from '../../hooks/useSearch';
 import type { CharactersState } from '../../types/character';
 import { describeError } from '../../utils/describeError';
 
@@ -27,12 +29,14 @@ function renderBody(state: CharactersState, page: number, retry: () => void) {
 
 export function CharactersPage() {
   const page = usePage();
-  const { state, retry } = useCharacters(page, '');
+  const search = useSearch();
+  const { state, retry } = useCharacters(page, search);
 
   return (
     <div>
       <section>
         <h2>Characters</h2>
+        <SearchForm search={search} />
         {renderBody(state, page, retry)}
       </section>
       <Outlet />
