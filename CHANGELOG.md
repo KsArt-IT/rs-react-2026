@@ -329,3 +329,43 @@
 - **Decision & justification:** `useEffectEvent(load)` — "load — стрелочная функция, которую useCharacters и useCharacter создают заново на каждом рендере; в зависимостях эффект перезапускался бы на каждом рендере, отменял бы текущий запрос и слал новый — бесконечный цикл. useEffectEvent даёт всегда свежую load, но не делает её зависимостью, поэтому эффект перезапускается только при смене key или attempt."
 - **Concepts explained:** Why an async rejection still costs one loading render. Why `isRecord` after `isCharacter` only matters to TypeScript.
 - **TODO:** Student commits Feature 4. Next: Feature 5 (search, replaces the `''` stub). Still open: E2E scope/structure and the E2E part of testing strategy — Unresolved (not student's call), not asked yet.
+
+## 2026-12-19 — End of session: open decisions
+
+- **Did:** Session closed. Done today: Feature 4 (details view: `fetchCharacter`, `parseId`, `useRequest` / `useCharacter`, `describeDetailsError`, `CharacterInfo`, `CharacterDetails` with the Close link), committed by the student.
+- **Options considered:** —
+- **Decision & justification:** —
+- **Concepts explained:** —
+- **TODO:** Feature 5 (search): when the query reaches the URL, and changing search resets the page to 1. The `useCharacters(page, '')` stub is Deferred by student until then. E2E scope and structure (Playwright) — Unresolved (not student's call), not asked yet. E2E part of testing strategy — Unresolved (not student's call).
+
+## 2026-12-20 — When the search reaches the URL (Feature 5)
+
+- **Did:** Decision only, no code yet.
+- **Options considered:** A) on form submit (Enter / "Search" button); B) on every keystroke; C) while typing, debounced. Criteria: API requests while typing (each new key aborts the previous request in `useRequest`), history entries and what Back does (`push` vs `replace`), what the field shows when the URL changes from outside (Back, a shared `?search=` link): is the URL value enough or is a local draft needed, testability (fake timers). Reading: `docs/router.md` → _Hooks_ (`useSearchParams`, `setSearchParams` and its `replace` option).
+- **Decision & justification:** A — "набор "rick" даёт один запрос вместо четырёх (B) или одного с задержкой (C), в историю попадает одна запись push по Enter, а при B и C пришлось бы использовать replace; поле хранит локальный черновик и синхронизируется с URL при «Назад» или внешней ссылке так же, как при C (при B черновик не нужен); тесты обходятся без фейковых таймеров, которые нужны для C."
+- **Concepts explained:** —
+- **TODO:** How the draft follows the URL after Back / an external link (next decision). Submit target: the list (`/characters?…`, details close, page 1) per the earlier list-navigation decision (B).
+
+## 2026-12-20 — Search draft follows the URL (Feature 5)
+
+- **Did:** Decision only, no code yet.
+- **Options considered:** A) uncontrolled input with `defaultValue`, form remounted via `key={search}`; B) controlled input with a `draft` state, adjusted during render when the URL `search` differs from the remembered one; C) controlled input + `useEffect(() => setDraft(search))`. Criteria: renders and any frame with the old value, amount of code/state, what a remount loses (focus), how to test "Back → the field shows the previous search". Reading: React docs "You Might Not Need an Effect" (_Resetting all state when a prop changes_, _Adjusting some state when a prop changes_), `docs/router.md` → `useSearchParams`.
+- **Decision & justification:** B — "поле остаётся управляемым, а фокус не теряется. React сразу перерисовывает компонент до коммита: лишний рендер есть, но старое значение на экран не попадает. Если search из URL отличается от запомненного, прямо во время рендера обновляем и запомненное значение, и draft, так что после «Назад» поле сразу показывает новое значение без лишнего кадра и без потери фокуса."
+- **Concepts explained:** —
+- **TODO:** Student writes the search form and replaces the `useCharacters(page, '')` stub, with tests.
+
+## 2026-12-20 — Search form (Feature 5)
+
+- **Did:** Student wrote `parseSearch` (null → `''`, trim), `useSearch` (search from the URL), `withSearch` (page reset to 1, `search` set or removed when empty, input params untouched), and `SearchForm` (a `<search>` landmark, controlled `draft` adjusted during render via `prevSearch`, submit → `navigate` to `/characters?…`). Wired into `CharactersPage`, which replaces the `useCharacters(page, '')` stub. Tests: unit tests for `parseSearch`/`withSearch`; `SearchForm` in a harness with a Back button (URL changes only on submit, trim, empty search removes the param, the same search does not navigate, Back brings back the old value in the field); `CharactersPage` passes the normalized search; `App` tests the API call with the URL search and that a search from the details goes to page 1 and closes them. Checks: 147/147 tests, lint, format and `tsc` clean, coverage about 97%. All new files are fully covered. The only uncovered lines are the planned `satisfies never` / rethrow branches.
+- **Options considered:** Edge cases the student settled while writing: trim and empty search, a repeated submit of the same text, resetting to page 1.
+- **Decision & justification:** Student's choices: trim, both in the URL and in the field. An empty search removes `search` from the URL. Submitting the same (trimmed) search does not navigate, so no duplicate history entry. Any new search goes to page 1 and closes the details (follows the earlier list-navigation decision B).
+- **Concepts explained:** —
+- **TODO:** Commit Feature 5. Next: About (Feature 6), 404 (Feature 7). E2E scope and structure (Playwright) — Unresolved (not student's call), not asked yet.
+
+## 2026-12-20 — Canonical `search` in the URL (Feature 5)
+
+- **Did:** Student made `useSearch` fix the URL the same way `usePage` does: `?search=%20rick%20` → `?search=rick` and an empty `search=` is removed, via `setSearchParams(…, { replace: true })` in an effect guarded by `shouldReplace`, keeping the pathname and the other params. `withSearch` no longer resets the page. `SearchForm` composes `withPage(withSearch(…), DEFAULT_PAGE)` on submit. New `useSearch.test.tsx` (canonical URL untouched, trim keeps `page`, empty search removed, `replace` checked by Back → `/start`). `App` test for a messy URL fixing both page and search. Checks: 154/154 tests, lint, format and `tsc` clean.
+- **Options considered:** Raised in review: the URL with spaces was not canonicalized, unlike `page`.
+- **Decision & justification:** Student's choice: canonicalize `search` like `page`, so the address bar matches what is sent to the API. Moving the page reset out of `withSearch` keeps the URL fix from losing the current page.
+- **Concepts explained:** `setSearchParams(fn)` passes the hook's `searchParams` from that render into `fn`, not the latest URL. When `usePage` and `useSearch` both fix a URL in one commit (`?page=02&search=%20rick`), the second navigation is built from the old params and overwrites the first. The next render repairs the rest. The result is right and all steps are `replace`, but it takes an extra round.
+- **TODO:** Commit Feature 5. Next: About (Feature 6), 404 (Feature 7), E2E scope and structure — Unresolved (not student's call), not asked yet.
