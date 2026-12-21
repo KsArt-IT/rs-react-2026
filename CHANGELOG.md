@@ -433,3 +433,11 @@
 - **Decision & justification:** Student's fix, following the earlier E2E data-source decision.
 - **Concepts explained:** —
 - **TODO:** `e2e/` stays outside the project `tsc` (not changed, optional). Commit Feature 9.
+
+## 2026-12-21 — Final check against the task
+
+- **Did:** Checked the whole task. Unit tests 162/162, coverage 97.1% statements / 95.1% branches / 98.2% functions / 97.0% lines (thresholds 80/50/50/80). `pnpm e2e` 4/4 headless on the built app. Lint, format, `tsc` and `pnpm build` clean. Penalty scan: no `any`, no `ts-ignore`, no class components, no component libraries, no navigation around the router. The only `document.querySelector` is the `#root` lookup in `main.tsx`. Features 1–9 all implemented. Also reviewed the student's last commit (side-by-side layout via `CharactersPage.module.css`, flex with wrap), plus an E2E check that the details panel sits to the right of the list item (`boundingBox`).
+- **Options considered:** —
+- **Decision & justification:** — (reconciliation). All decision points have a logged student decision: router, router mode, URL schema, testing strategy (unit/RTL with a mocked network + E2E with `page.route`), E2E scope and structure. The `''` search stub, Deferred earlier, was replaced in Feature 5.
+- **Concepts explained:** The layout wraps on narrow screens (`flex-wrap`), so the "beside" E2E check holds for the Desktop Chrome viewport and not for every width.
+- **TODO:** Push the branch (39 commits ahead of `origin`; the last CI run is from 2026-12-17). Wait for green CI (unit + e2e), which triggers the Pages deploy, then check the live site (sub-path `basename`, a direct visit to `/characters/1?page=1`, reload, 404). Open the PR into `routing` (not `main`) with the live link in the description.
