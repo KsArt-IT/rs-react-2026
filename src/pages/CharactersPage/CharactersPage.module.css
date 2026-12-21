@@ -1,0 +1,15 @@
+.layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  align-items: flex-start;
+}
+
+.layout > section {
+  flex: 1 1 24rem;
+  min-width: 0;
+}
+
+.layout > aside {
+  flex: 0 1 22rem;
+}

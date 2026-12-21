@@ -8,6 +8,7 @@ import { usePage } from '../../hooks/usePage';
 import { useSearch } from '../../hooks/useSearch';
 import type { CharactersState } from '../../types/character';
 import { describeError } from '../../utils/describeError';
+import styles from './CharactersPage.module.css';
 
 function renderBody(state: CharactersState, page: number, retry: () => void) {
   switch (state.status) {
@@ -33,7 +34,7 @@ export function CharactersPage() {
   const { state, retry } = useCharacters(page, search);
 
   return (
-    <div>
+    <div className={styles.layout}>
       <section>
         <h2>Characters</h2>
         <SearchForm search={search} />

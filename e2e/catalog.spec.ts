@@ -28,7 +28,12 @@ test('opens the details beside the list and closes them keeping the page', async
   await page.getByRole('link', { name: 'Summer Smith' }).click();
   await expect(page).toHaveURL(/\/characters\/3\?page=2$/u);
   await expect(details.getByRole('heading', { name: 'Summer Smith' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Beth Smith' })).toBeVisible();
+
+  const listItem = await page.getByRole('link', { name: 'Beth Smith' }).boundingBox();
+  const panel = await details.boundingBox();
+  expect(listItem).not.toBeNull();
+  expect(panel).not.toBeNull();
+  expect(panel?.x).toBeGreaterThanOrEqual((listItem?.x ?? 0) + (listItem?.width ?? 0));
 
   await details.getByRole('link', { name: 'Close' }).click();
   await expect(page).toHaveURL(/\/characters\?page=2$/u);
