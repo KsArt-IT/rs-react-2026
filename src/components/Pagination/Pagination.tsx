@@ -1,4 +1,5 @@
 import { Link, useSearchParams } from 'react-router';
+import { DEFAULT_PAGE } from '../../constants/page';
 import { withPage } from '../../utils/withPage';
 
 interface PaginationProps {
@@ -28,7 +29,11 @@ export function Pagination({ page, totalPages }: PaginationProps) {
 
   return (
     <nav aria-label="Pagination">
-      <Step label="Previous" target={page > 1 ? page - 1 : null} searchParams={searchParams} />
+      <Step
+        label="Previous"
+        target={page > DEFAULT_PAGE ? page - 1 : null}
+        searchParams={searchParams}
+      />
       <span>
         Page {page} of {totalPages}
       </span>

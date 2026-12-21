@@ -1,10 +1,11 @@
+import { DEFAULT_PAGE } from '../constants/page';
 import type { ApiErrorKind } from '../types/api';
 import type { ErrorView } from '../types/error';
 
 export function describeError(kind: ApiErrorKind, page: number): ErrorView {
   switch (kind) {
     case 'not-found':
-      return page === 1
+      return page === DEFAULT_PAGE
         ? { message: 'Nothing found for this search.', action: 'none' }
         : { message: 'Nothing found on this page.', action: 'first-page' };
     case 'server':

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { DEFAULT_PAGE } from '../../constants/page';
 import type { ErrorAction, ErrorView } from '../../types/error';
 import { withPage } from '../../utils/withPage';
 
@@ -36,7 +37,7 @@ function renderAction({ action, retry, firstPageSearch }: ActionProps): ReactNod
 export function ErrorMessage({ view, retry }: ErrorMessageProps) {
   const { message, action } = view;
   const [searchParams] = useSearchParams();
-  const firstPageSearch = withPage(searchParams, 1).toString();
+  const firstPageSearch = withPage(searchParams, DEFAULT_PAGE).toString();
 
   return (
     <div role="alert">
