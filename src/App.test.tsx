@@ -26,7 +26,7 @@ function renderAt(path: string) {
   );
 }
 
-describe('App routing skeleton', () => {
+describe('App routing', () => {
   it('redirects / to the characters list on page 1', () => {
     renderAt('/');
     expect(screen.getByTestId('location')).toHaveTextContent('/characters?page=1');
@@ -56,11 +56,6 @@ describe('App routing skeleton', () => {
     expect(screen.getByTestId('location')).toHaveTextContent('/characters?page=1');
   });
 
-  it('renders 404 for an unknown path', () => {
-    renderAt('/nope');
-    expect(screen.getByRole('heading', { name: '404' })).toBeInTheDocument();
-  });
-
   it('closes the details and keeps the search when "Go to the first page" is clicked', async () => {
     vi.mocked(fetchCharacters).mockRejectedValue(new ApiError('not-found'));
     renderAt('/characters/42?page=5&search=rick');
@@ -72,6 +67,30 @@ describe('App routing skeleton', () => {
     expect(
       screen.queryByRole('complementary', { name: 'Character details' }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe('App: the 404 page', () => {
+  it.each(['/nope', '/characters/42/extra', '/about/x'])(
+    'renders 404 inside the layout for the unknown path %s',
+    (path) => {
+      renderAt(path);
+
+      expect(screen.getByRole('heading', { name: '404' })).toBeInTheDocument();
+      expect(
+        within(screen.getByRole('navigation')).getByRole('link', { name: 'About' }),
+      ).toBeInTheDocument();
+    },
+  );
+
+  it('leads from 404 back to the first page of the list', async () => {
+    renderAt('/nope?page=7&search=rick');
+
+    await userEvent.click(screen.getByRole('link', { name: 'Back to the characters' }));
+
+    expect(screen.getByTestId('location')).toHaveTextContent('/characters?page=1');
+    expect(screen.getByTestId('location')).not.toHaveTextContent('search');
+    expect(screen.getByRole('heading', { name: 'Characters' })).toBeInTheDocument();
   });
 });
 
