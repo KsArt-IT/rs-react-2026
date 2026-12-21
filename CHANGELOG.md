@@ -377,3 +377,27 @@
 - **Decision & justification:** Student's own layout and text.
 - **Concepts explained:** —
 - **TODO:** Review nits (optional): no test checks the course link's `href`, a lone "." after the course link, and nothing tells the user that a link opens a new tab. Commit Feature 6. Next: 404 (Feature 7), then the E2E scope and structure — Unresolved (not student's call), not asked yet.
+
+## 2026-12-20 — End of session: open decisions
+
+- **Did:** Session closed. Done today: Feature 5 (search: submit-only, draft synced to the URL during render, canonical `search` in the URL, page reset on a new search) and Feature 6 (About). Both committed by the student.
+- **Options considered:** —
+- **Decision & justification:** —
+- **Concepts explained:** —
+- **TODO:** Optional About nits (course link `href` test, stray "." after the course link, new-tab hint). Next: 404 (Feature 7). E2E scope and structure (Playwright) — Unresolved (not student's call), not asked yet. E2E part of testing strategy — Unresolved (not student's call).
+
+## 2026-12-21 — Where the 404 page lives (Feature 7)
+
+- **Did:** Decision only, no code yet.
+- **Options considered:** A) the `*` route inside `Layout`, so the header navigation stays visible; B) a standalone page outside `Layout`, with only the message and a link. Criteria: how someone arriving from a broken link knows where they are and where to go, whether a separate "back" link is still needed when the nav is visible (the task requires one), visual consistency with the other pages, how unit and E2E tests find the page. Reading: `docs/router.md` → _Routing_ (nested / layout routes, `path="*"`).
+- **Decision & justification:** A — "человек по битой ссылке видит знакомую шапку и сразу понимает, что он всё ещё в приложении; ссылка в тексте сообщения очевиднее пункта в шапке, который выглядит как обычное меню, а не выход из ошибки; страница выглядит как About и Characters; в тестах — заголовок 404 и ссылка внутри main." Back link → `/characters?page=1`, "как пункт Characters в шапке, без лишних редиректов".
+- **Concepts explained:** —
+- **TODO:** Student writes `NotFound` (clear message + link) with tests.
+
+## 2026-12-21 — 404 page (Feature 7)
+
+- **Did:** Student wrote `NotFound`: an "404" heading, "This page does not exist.", and a `<Link>` "Back to the characters" to `/characters?page=1`, inside `Layout`. Tests: a `NotFound` unit test (text and link `href`). In `App`, a `it.each` for `/nope`, `/characters/42/extra` and `/about/x` (404 shown with the header nav still visible), and a click from `/nope?page=7&search=rick` that lands on page 1 of the list with no search. Checks: 162/162 tests, lint, format and `tsc` clean.
+- **Options considered:** See the previous entry.
+- **Decision & justification:** Follows the logged decision A (inside `Layout`, back link to `/characters?page=1`).
+- **Concepts explained:** —
+- **TODO:** Done in review: `/characters?page=1` is now one constant `CHARACTERS_FIRST_PAGE` (in `constants/page.ts`, built from `DEFAULT_PAGE`), used by `App`, `Header` and `NotFound`, while the tests keep the literal URL. Optional nit: a heading of just "404" says little on its own. Commit Feature 7. Next: E2E scope and structure (Playwright) — not asked yet.
