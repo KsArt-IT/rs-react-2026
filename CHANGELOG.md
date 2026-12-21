@@ -441,3 +441,11 @@
 - **Decision & justification:** — (reconciliation). All decision points have a logged student decision: router, router mode, URL schema, testing strategy (unit/RTL with a mocked network + E2E with `page.route`), E2E scope and structure. The `''` search stub, Deferred earlier, was replaced in Feature 5.
 - **Concepts explained:** The layout wraps on narrow screens (`flex-wrap`), so the "beside" E2E check holds for the Desktop Chrome viewport and not for every width.
 - **TODO:** Push the branch (39 commits ahead of `origin`; the last CI run is from 2026-12-17). Wait for green CI (unit + e2e), which triggers the Pages deploy, then check the live site (sub-path `basename`, a direct visit to `/characters/1?page=1`, reload, 404). Open the PR into `routing` (not `main`) with the live link in the description.
+
+## 2026-12-21 — PR opened, CI and deploy checked
+
+- **Did:** Student pushed the branch and opened PR #2 `routing_ksart-it` → `routing` (not `main`), with the live link https://ksart-it.github.io/rs-react-2026/routing/ and a self-check against the task in the description. CI is green (`check` + `e2e`), and the Pages deploy that follows it succeeded. Live site: `/`, a direct `/characters/1?page=1` and `/nope` all serve the built app with assets under `/rs-react-2026/routing/`.
+- **Options considered:** —
+- **Decision & justification:** —
+- **Concepts explained:** GitHub Pages serves the `404.html` fallback with HTTP status 404 for nested URLs. The browser still runs the app and the router shows the right page; only the HTTP status differs from a real server's 200.
+- **TODO:** Commit this entry. Optional: click through the live site in a browser once (details, reload, 404).
