@@ -401,3 +401,35 @@
 - **Decision & justification:** Follows the logged decision A (inside `Layout`, back link to `/characters?page=1`).
 - **Concepts explained:** —
 - **TODO:** Done in review: `/characters?page=1` is now one constant `CHARACTERS_FIRST_PAGE` (in `constants/page.ts`, built from `DEFAULT_PAGE`), used by `App`, `Header` and `NotFound`, while the tests keep the literal URL. Optional nit: a heading of just "404" says little on its own. Commit Feature 7. Next: E2E scope and structure (Playwright) — not asked yet.
+
+## 2026-12-21 — E2E data source (Feature 9)
+
+- **Did:** Decision only, no code yet.
+- **Options considered:** A) the real Rick & Morty API; B) network replaced via `page.route` with JSON fixtures; C) real API for the main journeys plus `page.route` only for errors. Criteria: stability (a red e2e job silently skips the deploy), what E2E should prove when unit tests already mock the network, concrete expectations, cost of fixtures, speed. Reading: `docs/README.md` → Playwright; Playwright docs _Mock APIs_ (`page.route`, `route.fulfill`) and _Network_.
+- **Decision & justification:** B, with minimal fixtures — "при A зелёный CI зависит от чужого сервера, и красный e2e-джоб молча пропустит деплой; при B прогон определяется только нашим кодом. E2E отвечает на вопрос «работает ли собранное приложение в настоящем браузере»: роутинг, URL и история, которых нет в jsdom. Только при B можно писать «на странице 2 первым идёт X» и «поиск rick даёт ровно N». Одна функция-хелпер на `page.route('**/api/character**', …)` по `page` и `name` с 2–3 фикстурами, 404 — ответ с кодом 404, `/api/character/:id` — персонаж из тех же фикстур; без сети прогон занимает секунды." Scope: four tests, one per task journey (pagination with Next → `?page=2` and Back; open a card → `/characters/:id`, Close keeps `page`; search + Enter → `?page=1&search=…` with a filtered list; `/nope` → 404 and its link to the list).
+- **Concepts explained:** Local E2E runs the preview at base `/`, so it does not exercise the Pages sub-path `basename` or the Pages `404.html` fallback. `vite preview` serves `index.html` for unknown paths by itself. The glob `**/api/character**` also matches the API's avatar image URLs (`/api/character/avatar/…`) if fixtures use them.
+- **TODO:** Spec structure (page object vs inline locators) — next decision.
+
+## 2026-12-21 — E2E spec structure (Feature 9)
+
+- **Did:** Decision only, no code yet.
+- **Options considered:** A) page object (a class or functions with `goto` / `nextPage` / `openCard` / `search` / `closeDetails` and the locators inside); B) inline locators in each test, sharing only the network helper; C) inline plus small helpers for repeated actions. Criteria: how many tests and how many repeated actions, readability of one file, cost when a label changes, whether `expect` lives in the helper or in the test. Reading: Playwright docs _Page object models_ and _Locators_ (`getByRole`).
+- **Decision & justification:** B — "тестов четыре, повторяющихся действий почти нет, у каждого свой сценарий; с inline сразу видно, что проверяет тест, спеки читаются сверху вниз как сценарий. Цена — если подпись кнопки поменяется, придётся править в нескольких местах. Все expect остаются в тестах."
+- **Concepts explained:** —
+- **TODO:** Student writes the network helper and the four specs in `e2e/` and decides what happens to `e2e/example.spec.ts`. With this, the testing strategy is settled for both layers: unit/RTL with a mocked network for logic and components, E2E in a real browser on the built app with `page.route` fixtures for the four journeys.
+
+## 2026-12-21 — E2E specs (Feature 9)
+
+- **Did:** Student wrote `e2e/mockApi.ts`: four character fixtures, `PAGE_SIZE = 2`, one route for `/api/character[/:id][?…]` that filters by `name` and slices by `page`, and a separate route that answers avatar URLs with a 1×1 SVG (this settles the overlap with the image URLs). Also `e2e/catalog.spec.ts`, with `mockApi` in `beforeEach` and four inline-locator tests: `/` → page 1, Next → `?page=2` with another list, Back returns; a card opens `/characters/3?page=2` with the details beside the list, Close returns to `?page=2`; search + Enter from page 2 → `?page=1&search=rick` with a filtered list; `/nope` → 404, its link → the list. Removed `e2e/example.spec.ts`. Checks: `pnpm e2e` 4/4 passed headless on the built app (3.6 s), lint and format clean, the e2e files type-check.
+- **Options considered:** See the two previous entries.
+- **Decision & justification:** Follows the logged decisions (B: `page.route` fixtures; B: inline locators).
+- **Concepts explained:** The project `tsconfig.json` does not include `e2e/`, and Playwright strips types without checking them, so `pnpm build`'s `tsc` never sees the specs.
+- **TODO:** Mock vs the real API: an unknown id returns `200` with an empty body (the app shows "Could not process the server response"), and an empty search or an out-of-range page returns `200` with `results: []`, where the real API answers 404. None of the four journeys hits these today, but it does not match the planned "404 is a 404 response". Commit Feature 9.
+
+## 2026-12-21 — E2E mock matches the API's 404s (Feature 9)
+
+- **Did:** Student fixed `mockApi`: an unknown id answers `404`, and a page outside `1…pages` answers `404`. That case also covers an empty search, because `pages` is 0 then. This matches the real API and the planned "404 is a 404 response". `pnpm e2e` 4/4 passed again (3.9 s), and lint and format are clean.
+- **Options considered:** Raised in review (mock vs real API).
+- **Decision & justification:** Student's fix, following the earlier E2E data-source decision.
+- **Concepts explained:** —
+- **TODO:** `e2e/` stays outside the project `tsc` (not changed, optional). Commit Feature 9.
