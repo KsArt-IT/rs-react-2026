@@ -55,3 +55,77 @@
 - **Decision & justification:** Covered by the "Unit testing strategy" entry.
 - **Concepts explained:** Resetting a global store in `beforeEach`; re-reading state after an action; `toEqual` vs `toBe`; breaking the code on purpose to check a test.
 - **TODO:** Choose the product data source; student writes the products store.
+
+## 2026-12-23 — End of session: open decisions
+
+- **Did:** Finished the cart store and its unit tests. Stopped for the day.
+- **Product data source (FakeStore API vs local `products.json`):** Deferred by student — options and criteria presented, to be decided next session.
+- **Cart persistence:** `persist` middleware was named in the "State library" entry; which part of the state to save is Unresolved (not student's call) — not reached yet.
+- **Context vs store, router, E2E scope and structure:** Unresolved (not student's call) — not reached yet.
+- **TODO:** Start the next session with the product data source, then the products store.
+
+## 2026-12-24 — Product data source: FakeStore API
+
+- **Did:** Chose where the products come from and agreed on the plan for the products store. No feature code yet.
+- **Options considered:** FakeStore API vs local `products.json`. Criteria: when loading and error states occur, what the deployed app shows if the source is unavailable, what tests have to replace, who defines the `Product` shape. Reading: fakestoreapi.com, `docs/TASK.md`.
+- **Decision & justification:** FakeStore API. In the student's words: «Загрузка и ошибки - настоящие, "Загрузка…" и повтор действительно нужны».
+  - Accepted downsides: «надёжность зависит от чужого сервера и если он недоступен при проверке, товаров не будет»; «Для тестов ответ нужно подменять».
+  - Rejected `products.json`: it «работает всегда, пока доступен сам сайт», but with `import` there are no loading or error states at all, and with `fetch` they are the same as with the API.
+- **Concepts explained:** None this step.
+- **TODO:** Student describes the `Product` type; choose the shape of the loading state; student writes the products store and its tests.
+
+## 2026-12-24 — Product type
+
+- **Did:** The student described `Product` (`id`, `title`, `price`, `image`) in `src/store/productsStore.ts`. Reviewed against a real API response; lint, format and type check pass.
+- **Options considered:** The student was asked which response fields the product list and the cart need, and which field `productId` is compared with.
+- **Decision & justification:** Only the four fields. In the student's words: «id, title, price, image и для списка товаров и для корзины, остальные не нужны.» The cart finds a product with `products.find((p) => p.id === item.productId)`, both are `number`.
+- **Concepts explained:** An interface describes the expected response and is not checked at runtime; fields left out of the type still arrive in the data.
+- **TODO:** Choose the shape of the loading state; then the student writes the store.
+
+## 2026-12-24 — Loading state shape: one status field
+
+- **Did:** Chose how the products store describes loading. No store code yet.
+- **Options considered:** Separate fields (`isLoading`, `error`) vs one status field. Criteria: which value combinations are possible and meaningful, how "before the first request" differs from "loaded, but empty", what changes on retry, where the error text lives. Reading: react.dev "Choosing the State Structure".
+- **Decision & justification:** One field, `'idle' | 'loading' | 'success' | 'error'`. In the student's words:
+  - «у status четыре значения, и каждое имеет один смысл.»
+  - «С отдельными полями этот момент и "загрузились, но товаров ноль" выглядят одинаково: false, null, []. Со статусом это idle и success с пустым списком.»
+  - Retry: with separate fields, forgetting to clear `error` leaves the old error on screen; «Статус, меняется одно поле, status: 'loading', и ошибка исчезает сама.»
+  - Error text is not stored: «Пользователю поможет понятное "Не удалось загрузить товары" и кнопка повтора, текст живет в компоненте.»
+- **Concepts explained:** Avoiding contradictory state; union types.
+- **TODO:** Student writes the products store, then its tests.
+
+## 2026-12-24 — Products store implemented
+
+- **Did:** The student wrote the store in `src/store/productsStore.ts`: `products`, `status`, `loadProducts`, plus `fetchProducts` and the `isProduct` type guard. Reviewed; lint, format, existing tests and build pass. The store has no tests of its own yet.
+- **Options considered:** The student was asked to think through a 404/500 response, a network failure, two calls in a row, and how to avoid spreading `any` from `response.json()`.
+- **Decision & justification:** Chosen in code: a non-OK response, a network failure and an unexpected response shape all lead to `error`; a call while `loading` is ignored; only the four needed fields are stored. The student traced a 500 followed by a successful retry: «idle > loading > error > loading > success». Unresolved (not student's call) — reasons for the runtime check and for rejecting the whole list because of one invalid product were not asked for before the code was written.
+- **Concepts explained:** Async actions in Zustand; `get` for reading current state inside an action; `fetch` does not reject on HTTP errors.
+- **TODO:** Student explains the "one invalid product" behaviour; choose how to replace the API in unit tests; student writes the products store tests.
+
+## 2026-12-24 — Invalid products are skipped
+
+- **Did:** The student changed `fetchProducts`: products that fail `isProduct` are filtered out instead of failing the whole list. A response that is not an array still leads to `error`. Reviewed; lint, format, existing tests and build pass.
+- **Options considered:** The student was asked what the user sees when one of 20 products has an invalid `price`, and whether that behaviour suits them.
+- **Decision & justification:** Skip only the invalid products: «не показывать только сломанные товары.» Reason: «чтобы пользователь увидел остальные товары иначе пользователь их может никогда не увидеть.»
+- **Concepts explained:** TypeScript infers the type predicate for `(item) => isProduct(item)`, so `filter` returns `Product[]`; if every product is invalid, the result is `success` with an empty list.
+- **TODO:** Choose how to replace the API in unit tests; student writes the products store tests.
+
+## 2026-12-24 — Replacing the API in unit tests: `vi.stubGlobal`
+
+- **Did:** Chose how unit tests replace the products API. No tests yet.
+- **Options considered:** Replacing `fetch` with Vitest vs MSW. Criteria: how to simulate success, a 500 response and a network failure; what breaks if `fetch` is replaced with another way to request; setup and dependencies; what to reset between tests. Reading: Vitest "Mocking Requests", `vi.stubGlobal`.
+- **Decision & justification:** `fetch` replaced through `vi.stubGlobal`. In the student's words: «ничего ставить не нужно, хватает нескольких строк в файле теста.»
+  - Accepted downside: «Замена fetch на другой способ - тесты сломаются.»
+  - Cases: success — `Response.json([...])`; 500 — `Response.json(null, { status: 500 })`; network failure — a rejected promise with `TypeError`.
+  - Reset between tests: `fetchMock.mockReset()` and `vi.unstubAllGlobals()`.
+- **Concepts explained:** A `Response` body can be read only once, so one object cannot serve two calls.
+- **TODO:** Student writes `src/store/productsStore.test.ts`.
+
+## 2026-12-24 — Products store unit tests
+
+- **Did:** The student wrote `src/store/productsStore.test.ts` (13 tests): status path on success, retry after an error, HTTP 500, network failure, a response that is not an array, skipped invalid products, an empty list, a repeated call while loading, only the needed fields stored. The student also changed `fetchProducts`: if the response has products but all are invalid, the status is `error`. Reviewed; all 25 tests, lint, format and type check pass; coverage is 100%.
+- **Options considered:** Follows the logged testing strategy and the `vi.stubGlobal` decision. The student had been told that a list with only invalid products gave `success` with an empty list.
+- **Decision & justification:** Testing is covered by the earlier entries. "All products invalid means `error`" was chosen in code; Unresolved (not student's call) — the reason was not asked for.
+- **Concepts explained:** Checking a test by breaking the code: with the `response.ok` check removed (in a separate copy), only the HTTP 500 test fails.
+- **Student's explanation:** Why the retry test still passes without the `response.ok` check: «null не массив, throw попал в тот же catch, и статус оказался правильным, но по другой причине, стор не хранит причину ошибки, поэтому по статусу эти случаи не различить.»
+- **TODO:** Student sketches the components for the product list, then writes them.
