@@ -129,3 +129,32 @@
 - **Concepts explained:** Checking a test by breaking the code: with the `response.ok` check removed (in a separate copy), only the HTTP 500 test fails.
 - **Student's explanation:** Why the retry test still passes without the `response.ok` check: «null не массив, throw попал в тот же catch, и статус оказался правильным, но по другой причине, стор не хранит причину ошибки, поэтому по статусу эти случаи не различить.»
 - **TODO:** Student sketches the components for the product list, then writes them.
+
+## 2026-12-24 — Component sketch: product list and cart summary
+
+- **Did:** The student sketched the components and their data sources. No component code yet.
+- **Options considered:** The student was asked which component starts loading, what each status shows, who subscribes to what, and whether the card shows the quantity in the cart. Reading: react.dev "Thinking in React", Zustand introduction.
+- **Decision & justification:** In the student's plan:
+  - `App` starts `loadProducts` once in `useEffect`; `ProductList` reads `status`, `products`, `loadProducts`; `ProductCard` gets the product through props and reads `addItem`; `CartSummary` reads `items`, `products`, `status`.
+  - Screen: `idle` and `loading` — «Загрузка…»; `error` — «Не удалось загрузить товары» and «Повторить»; `success` — cards, or «Товаров нет» for an empty list.
+  - Re-renders when a product is added: only `CartSummary`. `ProductCard` does not: «Она подписана только на addItem, а ссылка на действие не меняется.»
+  - The card has only a button: «Количество покажет сводка, она же подтвердит, что товар добавлен.»
+- **Concepts explained:** Subscribing through a selector vs reading the whole store.
+- **TODO:** Student writes `ProductCard`, `ProductList` and `App`. Before the cart summary, revisit `removeMissingItems` from the sketch: it differs from the earlier "not displayed" decision for products missing from the list.
+
+## 2026-12-24 — Product list components implemented
+
+- **Did:** The student wrote `ProductCard`, `ProductList` and `App` with tests for all three (10 new or rewritten tests, replacing the smoke test). Reviewed; all 35 tests, lint, format and build pass; coverage is 100%.
+- **Options considered:** Follows the logged component sketch. The student was asked to think through selectors, image `alt`, distinguishable buttons, list markup, price format and replacing the request in the `App` test.
+- **Decision & justification:** Structure and subscriptions are covered by the sketch entry. Chosen in code: interface text in English, an empty `alt` because the title is next to the image, a button label that includes the product title, prices in USD through `Intl.NumberFormat`.
+- **Concepts explained:** A `Profiler` test shows that adding a product to the cart re-renders neither the list nor the cards.
+- **Student's explanation:** Why StrictMode sends only one request: «потому что второй вызов застаёт статус loading и сразу выходит.» The assistant added what a call after `success` does: it sends a new request.
+- **TODO:** Cart summary: choose where the total is calculated, then settle `removeMissingItems`.
+
+## 2026-12-24 — End of session: open decisions
+
+- **Did:** Finished the products store, `ProductCard`, `ProductList` and `App` with unit tests. Stopped for the day.
+- **Where the total and item count are calculated (in `CartSummary`, a pure function, or a custom hook), and whether the count includes a product missing from the list:** Deferred by student — options and criteria presented, to be decided next session.
+- **`removeMissingItems` (remove missing products from the cart or only hide them):** Unresolved (not student's call) — flagged, not discussed yet.
+- **Cart persistence (which part of the state to save), Context vs store, router, E2E scope and structure:** Unresolved (not student's call) — not reached yet.
+- **TODO:** Start the next session with where the total is calculated, then `removeMissingItems`, then the cart summary.
