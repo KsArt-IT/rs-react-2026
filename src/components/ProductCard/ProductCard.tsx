@@ -1,7 +1,6 @@
 import { useCartStore } from '../../store/cartStore';
 import type { Product } from '../../store/productsStore';
-
-const priceFormatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+import { formatPrice } from '../../utils/formatPrice';
 
 interface ProductCardProps {
   product: Product;
@@ -14,7 +13,7 @@ export function ProductCard({ product }: ProductCardProps) {
     <article>
       <img src={product.image} alt="" width={120} height={120} loading="lazy" />
       <h3>{product.title}</h3>
-      <p>{priceFormatter.format(product.price)}</p>
+      <p>{formatPrice(product.price)}</p>
       <button
         type="button"
         aria-label={`Add to cart: ${product.title}`}
