@@ -158,3 +158,59 @@
 - **`removeMissingItems` (remove missing products from the cart or only hide them):** Unresolved (not student's call) — flagged, not discussed yet.
 - **Cart persistence (which part of the state to save), Context vs store, router, E2E scope and structure:** Unresolved (not student's call) — not reached yet.
 - **TODO:** Start the next session with where the total is calculated, then `removeMissingItems`, then the cart summary.
+
+## 2026-12-25 — Cart totals: pure function `getCartTotals`
+
+- **Did:** Chose where the total and the item count are calculated. No code yet.
+- **Options considered:** Inside `CartSummary` vs a pure function vs a custom hook. Criteria: how to test the calculation, who else needs the numbers, whether subscriptions are visible in the component, where the "product missing from the list" rule lives. Reading: react.dev "Choosing the State Structure", "Reusing Logic with Custom Hooks".
+- **Decision & justification:** A pure function `getCartTotals(items, products)` called by `CartSummary`. In the student's words:
+  - «Функция сначала отбрасывает товары, которых нет в списке, а затем считает и количество, и сумму по оставшимся, так числа не разойдутся.»
+  - «Тест расчёта - два массива на вход, результат на выход.» Other consumers can call the same function.
+  - Subscriptions are visible: «селекторы остаются в компоненте»; «Правило о пропавшем товаре - в одном месте.»
+  - This also settles the open question about the count: a product missing from the list is not counted.
+- **Concepts explained:** Derived data is calculated, not stored.
+- **TODO:** Decide on `removeMissingItems`; then the student writes `getCartTotals` with tests and `CartSummary`.
+
+## 2026-12-25 — Products missing from the list: hide, do not remove
+
+- **Did:** Decided what happens to a cart entry whose product is not in the loaded list. No code yet.
+- **Options considered:** Only hide the entry vs remove it from `items` with `removeMissingItems`. Criteria: a product that is gone for good, a one-time invalid product, an empty `[]` response by mistake, amount of code and who calls the removal.
+- **Decision & justification:** Only hide. In the student's words: «при разовом сбое API (сломанная цена или []) товары вернутся в корзину сами, removeMissingItems и его вызов в App не нужны».
+  - Accepted downside: «запись об исчезнувшем товаре останется в localStorage незаметной.»
+  - Replaces `removeMissingItems` from the 2026-12-24 component sketch.
+- **Concepts explained:** None this step.
+- **TODO:** Student writes `getCartTotals` with tests, then `CartSummary`.
+
+## 2026-12-25 — `getCartTotals` implemented
+
+- **Did:** The student wrote `src/store/getCartTotals.ts` and its 5 tests: empty cart, several products, a product missing from the list, an empty product list, fractional prices. Reviewed; all 40 tests, lint, format and type check pass; coverage is 100%.
+- **Options considered:** Follows the "Cart totals" and "hide, do not remove" decisions. The student was asked what the function should return and who joins cart items with products.
+- **Decision & justification:** Returns `lines`, `quantity` and `total` together. In the student's words: «у них общий первый шаг, найти товар для каждого элемента корзины и отбросить пропавшие, функция делает это один раз, поэтому строки, счетчик и сумма всегда согласованы, а с тремя отдельными функциями правило пришлось бы повторять.»
+- **Concepts explained:** Floating-point sums and `toBeCloseTo`; why a function that returns a new object should not be called inside a Zustand selector.
+- **TODO:** Decide what `CartSummary` shows while products are not loaded: the "Cart item shape" entry says the quantity is visible at once, but `getCartTotals` returns 0 for an empty product list. Then the student writes `CartSummary`.
+
+## 2026-12-25 — Cart summary while products are not loaded
+
+- **Did:** Decided what `CartSummary` shows before the products are loaded and after a loading error. No code yet.
+- **Options considered:** The count taken directly from `items` vs no numbers until the products are loaded. Criteria: what a user with a non-empty cart sees, whether the number can jump after loading, whether the counting rule stays in one place, what an empty cart shows.
+- **Decision & justification:** The count from `items`. In the student's words: «при loading и error человек сразу видит свои 3 штуки, а пустая корзина честно показывает "Cart is empty"».
+  - Accepted downsides: «второе место подсчета и редкий скачок числа (3 → 2), если товар пропал из списка.»
+  - Confirms the 2026-12-23 decision that the quantity is visible at once.
+- **Concepts explained:** None this step.
+- **TODO:** Student writes `CartSummary` with tests and gives a one-line reason for the quantity control (buttons or a number input).
+
+## 2026-12-25 — Cart summary implemented
+
+- **Did:** The student wrote `CartSummary` and `CartRow`, moved the price format to `src/utils/formatPrice.ts`, placed the summary in `App` above the product list, and added tests (14 new). Reviewed; all 54 tests, lint, format and build pass; coverage is 100%.
+- **Options considered:** Quantity control: "−" / "+" buttons vs a number input. Criteria: what reaches the store when the field is cleared, how easy it is to set 10 units, what "−" does at 1.
+- **Decision & justification:** «кнопки "−" и "+" с отдельной "Remove".» Reason: «потому что из них в стор не попадут ни NaN, ни случайный 0 от очищенного поля, минус 10 штук - это 10 нажатий.» Chosen in code: "−" at 1 removes the product; if all products in the cart are missing from the list, the summary shows "Cart is empty"; the total shows "Loading…" or "unavailable" until the products are loaded.
+- **Concepts explained:** A live region (`<output>`) has to stay in the DOM while its text changes; the student covered this with a test.
+- **TODO:** Cart persistence: which part of the state `persist` saves. The 2026-12-23 TODO about guarding against a `NaN` quantity is closed: there is no free-text input.
+
+## 2026-12-25 — Cart persistence: `partialize` with `items` only
+
+- **Did:** Decided which part of the cart store `persist` saves. No code yet.
+- **Options considered:** The whole state vs selected fields through `partialize`. Criteria: what `JSON.stringify` does with actions, what happens to a future UI field such as `isOpen`, whether the saved data is visible in the code, extra code. Reading: Zustand "Persisting store data".
+- **Decision & justification:** `partialize` with `items`. In the student's words: «сейчас результат тот же (кроме items в сторе только функции, а JSON.stringify их отбрасывает: {"a":1}), но за одну строку из кода видно, что сохраняется, и будущий isOpen не попадёт в localStorage, иначе корзина после перезагрузки открывалась бы сама.»
+- **Concepts explained:** `JSON.stringify` drops functions.
+- **TODO:** Decide what happens when the saved data is damaged; then the student adds `persist` with tests.
