@@ -1,7 +1,9 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
+import { useCartStore } from './store/cartStore';
 import { useProductsStore } from './store/productsStore';
 
 const product = { id: 1, title: 'Backpack', price: 109.95, image: 'https://example.com/1.png' };
@@ -13,6 +15,7 @@ beforeEach(() => {
   fetchMock.mockImplementation(() => Promise.resolve(Response.json([product])));
   vi.stubGlobal('fetch', fetchMock);
   useProductsStore.setState(useProductsStore.getInitialState(), true);
+  useCartStore.setState(useCartStore.getInitialState(), true);
 });
 
 afterEach(() => {
@@ -22,9 +25,20 @@ afterEach(() => {
 describe('App', () => {
   it('loads products on start and shows them', async () => {
     render(<App />);
-    expect(screen.getByRole('status')).toHaveTextContent('Loading…');
+    expect(screen.getByText('Loading…')).toBeInTheDocument();
 
     expect(await screen.findByRole('heading', { name: 'Backpack' })).toBeInTheDocument();
+  });
+
+  it('updates the cart summary when a product is added', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const button = await screen.findByRole('button', { name: 'Add to cart: Backpack' });
+    await user.click(button);
+    await user.click(button);
+
+    expect(screen.getByText('Items: 2')).toBeInTheDocument();
+    expect(screen.getByText('Total: $219.90')).toBeInTheDocument();
   });
 
   it('sends one request in StrictMode', async () => {
