@@ -5,6 +5,7 @@ const getItems = () => useCartStore.getState().items;
 
 beforeEach(() => {
   useCartStore.setState(useCartStore.getInitialState(), true);
+  localStorage.clear();
 });
 
 describe('cartStore addItem', () => {
@@ -102,5 +103,71 @@ describe('cartStore changeQuantity', () => {
     useCartStore.getState().changeQuantity(1, 3);
 
     expect(getItems()).toEqual([]);
+  });
+});
+
+const STORAGE_KEY = 'rs-mini-shop-cart';
+const readSavedState = (): unknown => JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}').state;
+
+const reloadWith = async (saved: string) => {
+  localStorage.setItem(STORAGE_KEY, saved);
+  await useCartStore.persist.rehydrate();
+};
+const reloadWithState = (state: unknown) => reloadWith(JSON.stringify({ state, version: 0 }));
+
+describe('cartStore saving', () => {
+  it('saves items after a change', () => {
+    useCartStore.getState().addItem(1);
+
+    expect(readSavedState()).toEqual({ items: [{ productId: 1, quantity: 1 }] });
+  });
+
+  it('does not save fields other than items', () => {
+    const stateWithExtraField = { items: [], isOpen: true };
+    useCartStore.setState(stateWithExtraField);
+
+    expect(readSavedState()).toEqual({ items: [] });
+  });
+});
+
+describe('cartStore restoring', () => {
+  it('restores all saved items', async () => {
+    const items = [
+      { productId: 1, quantity: 2 },
+      { productId: 2, quantity: 1 },
+    ];
+    await reloadWithState({ items });
+
+    expect(getItems()).toEqual(items);
+  });
+
+  it('can change the cart after restoring', async () => {
+    await reloadWithState({ items: [{ productId: 1, quantity: 2 }] });
+    useCartStore.getState().addItem(1);
+
+    expect(getItems()).toEqual([{ productId: 1, quantity: 3 }]);
+  });
+
+  it.each([
+    ['is not JSON', '{oops'],
+    ['has null items', '{"state":{"items":null},"version":0}'],
+  ])('starts with an empty cart when saved data %s', async (_, saved) => {
+    await reloadWith(saved);
+
+    expect(getItems()).toEqual([]);
+  });
+
+  it.each([
+    ['is null', null],
+    ['has a string productId', { productId: '1', quantity: 1 }],
+    ['has a string quantity', { productId: 1, quantity: '2' }],
+    ['has a zero quantity', { productId: 1, quantity: 0 }],
+    ['has a negative quantity', { productId: 1, quantity: -3 }],
+    ['has a fractional quantity', { productId: 1, quantity: 1.5 }],
+  ])('drops a saved item that %s and keeps the others', async (_, brokenItem) => {
+    const validItem = { productId: 2, quantity: 4 };
+    await reloadWithState({ items: [brokenItem, validItem] });
+
+    expect(getItems()).toEqual([validItem]);
   });
 });
