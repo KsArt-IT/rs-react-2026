@@ -238,3 +238,33 @@
 - **Reason for validating the saved cart:** the choice is made and implemented; the one-line reason is still owed.
 - **Router, E2E scope and structure:** Unresolved (not student's call) — not reached yet.
 - **TODO:** Start the next session with the Context vs store rationale, then the theme. Later: keyboard focus after "Retry" and "Remove", styles, deployment.
+
+## 2026-12-26 — Context vs store rationale: theme in Context, cart in the store
+
+- **Did:** The student wrote the rationale for Feature 6. No theme code yet.
+- **Options considered:** Context vs store for each value. Criteria: how often it changes, who reads it, who needs only a part of it, what happens when every reader re-renders. Reading: `docs/context-api.md`, react.dev "Passing Data Deeply with Context".
+- **Decision & justification:** Theme in Context, cart in the store. In the student's words:
+  - «Тема меняется редко, по нажатию на переключатель, и значение у нее одно и маленькое, брать из него часть незачем. При смене темы весь интерфейс и так должен выглядеть иначе, поэтому перерисовка всех, кто ее читает, не проблема, и встроенного Context достаточно.»
+  - «Корзина меняется при каждом нажатии, а разным компонентам нужны разные ее части: сводке - items, карточке - только addItem. У Context нет подписки на часть значения, поэтому, если бы items и addItem лежали в одном Context, каждое "Add to cart" перерисовывало бы все 20 карточек, хотя на них ничего не изменилось.»
+  - «В сторе карточка подписана через селектор только на addItem, ссылка на который не меняется, поэтому обновляется одна сводка.»
+- **Concepts explained:** Context has no selective subscription: every component that reads the value re-renders when it changes.
+- **TODO:** Choose the starting theme and whether the choice is saved; then the student writes the theme context.
+
+## 2026-12-26 — Theme: starting value, saving and applying
+
+- **Did:** Decided how the theme starts, is saved and is applied. No code yet.
+- **Options considered:** Always light vs the system setting vs a saved choice with a fallback. Criteria: what the task requires, what users see on the first visit and after a reload, what tests have to replace, an unknown saved value, when the starting value is known. Reading: react.dev `useState`.
+- **Decision & justification:** A saved choice, and if there is none, the system setting (`prefers-color-scheme`). In the student's words: «задание этого не требует, но после перезагрузки корзина останется, а тема сбросится будет странно.»
+  - Data in Context: only `theme` (`'light' | 'dark'`). `localStorage` key: `rs-mini-shop-theme`.
+  - Applying: «через useEffect ставит атрибут data-theme на <html>, а цвета меняет CSS через переменные.»
+  - Accepted downside: «Атрибут появляется после первого рендера, поэтому при темной теме возможна короткая светлая вспышка.»
+- **Concepts explained:** Lazy initial state in `useState`.
+- **TODO:** Student writes the theme context, the switch and tests.
+
+## 2026-12-26 — Theme implemented
+
+- **Did:** The student wrote `ThemeContext` with `useTheme`, `ThemeProvider`, `ThemeToggle` and the light and dark colours in `src/index.css`, and placed the switch in the page header. 10 new tests: starting from the system and from the saved theme, an unknown saved value, nothing saved before a choice, switching, saving, an error outside the provider, the switch inside `App`. Reviewed; all 76 tests, lint, format and build pass; coverage is 100%.
+- **Options considered:** Follows the Context vs store rationale and the theme decision. The student was asked how the button reaches the switching function, when to save, and how a screen reader learns the current theme.
+- **Decision & justification:** Chosen in code: Context holds `theme` and `toggleTheme`; the theme is saved in `toggleTheme`, not in the effect; the switch is a checkbox labelled "Dark theme". Why on click: «клик означает выбор человека, а эффект срабатывает и без него, сразу при первом показе страницы»; with saving in the effect «системная тема учлась бы один раз, при первом заходе, а дальше магазин перестал бы за ней следить.»
+- **Concepts explained:** `color-scheme` for standard browser controls; a stable Context value through `useMemo`.
+- **TODO:** Router decision.
