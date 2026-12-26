@@ -214,3 +214,27 @@
 - **Decision & justification:** `partialize` with `items`. In the student's words: «сейчас результат тот же (кроме items в сторе только функции, а JSON.stringify их отбрасывает: {"a":1}), но за одну строку из кода видно, что сохраняется, и будущий isOpen не попадёт в localStorage, иначе корзина после перезагрузки открывалась бы сама.»
 - **Concepts explained:** `JSON.stringify` drops functions.
 - **TODO:** Decide what happens when the saved data is damaged; then the student adds `persist` with tests.
+
+## 2026-12-25 — Damaged saved cart: validate through `merge`
+
+- **Did:** Decided what happens when the data in `localStorage` is damaged. No code yet.
+- **Options considered:** Trust the saved data vs validate it on load through the `merge` option. Criteria: what `items: null` does to `CartSummary` and whether a reload helps, what a quantity saved as a string does to the count, how likely this is and what the protection costs, what to do with one bad entry among good ones.
+- **Decision & justification:** «Проверять при загрузке через merge, плохие записи отбрасывать». The reason was asked for but not given yet — justification still owed.
+- **Concepts explained:** `persist` handles invalid JSON itself (the cart stays empty), but valid JSON of the wrong shape gets into the store unchecked.
+- **TODO:** One-line reason for validating; student adds `persist` with `partialize` and `merge`, and tests.
+
+## 2026-12-25 — Cart persistence implemented
+
+- **Did:** The student wrapped the cart store in `persist` with `partialize` and `merge`, added the `isCartItem` type guard and `getSavedItems`, and wrote 12 new tests: saving, only `items` saved, restoring, changing the cart after restoring, damaged data, six kinds of invalid entries. Reviewed; all 66 tests, lint, format and build pass; coverage is 100%.
+- **Options considered:** Follows the `partialize` and `merge` decisions.
+- **Decision & justification:** Covered by the earlier entries; the reason for validating saved data is still owed. Chosen in code: a quantity must be a positive integer, otherwise the entry is dropped.
+- **Concepts explained:** `merge` receives `unknown` and must keep the actions from the current state; imitating a page reload with `persist.rehydrate()`.
+- **TODO:** Context vs store rationale (theme vs cart), then the theme.
+
+## 2026-12-25 — End of session: open decisions
+
+- **Did:** Finished the cart totals, the cart summary and cart persistence with unit tests. Stopped for the day.
+- **Context vs store rationale (theme vs cart, Feature 6):** Deferred by student — criteria and reading presented, to be written next session.
+- **Reason for validating the saved cart:** the choice is made and implemented; the one-line reason is still owed.
+- **Router, E2E scope and structure:** Unresolved (not student's call) — not reached yet.
+- **TODO:** Start the next session with the Context vs store rationale, then the theme. Later: keyboard focus after "Retry" and "Remove", styles, deployment.
