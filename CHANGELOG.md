@@ -219,7 +219,7 @@
 
 - **Did:** Decided what happens when the data in `localStorage` is damaged. No code yet.
 - **Options considered:** Trust the saved data vs validate it on load through the `merge` option. Criteria: what `items: null` does to `CartSummary` and whether a reload helps, what a quantity saved as a string does to the count, how likely this is and what the protection costs, what to do with one bad entry among good ones.
-- **Decision & justification:** «Проверять при загрузке через merge, плохие записи отбрасывать». The reason was asked for but not given yet — justification still owed.
+- **Decision & justification:** «Проверять при загрузке через merge, плохие записи отбрасывать». Reason (given on 2026-12-26): «localStorage хранится у пользователя, и его содержимое может оказаться любым: его правят в DevTools, портят расширения, или там остаются данные старой версии магазина. TypeScript здесь не поможет: типы проверяются при сборке, а эти данные приходят во время работы.»
 - **Concepts explained:** `persist` handles invalid JSON itself (the cart stays empty), but valid JSON of the wrong shape gets into the store unchecked.
 - **TODO:** One-line reason for validating; student adds `persist` with `partialize` and `merge`, and tests.
 
@@ -268,3 +268,38 @@
 - **Decision & justification:** Chosen in code: Context holds `theme` and `toggleTheme`; the theme is saved in `toggleTheme`, not in the effect; the switch is a checkbox labelled "Dark theme". Why on click: «клик означает выбор человека, а эффект срабатывает и без него, сразу при первом показе страницы»; with saving in the effect «системная тема учлась бы один раз, при первом заходе, а дальше магазин перестал бы за ней следить.»
 - **Concepts explained:** `color-scheme` for standard browser controls; a stable Context value through `useMemo`.
 - **TODO:** Router decision.
+
+## 2026-12-26 — Router: React Router, declarative mode
+
+- **Did:** Chose the router and the pages. No code yet.
+- **Options considered:** React Router vs TanStack Router vs no router. Criteria: what "persists across navigation" requires and how to show it, which pages appear, setup cost and prior knowledge, refreshing a nested address on the deployed site, the library pairing in Task 4. Reading: `docs/router.md`, TanStack Router overview.
+- **Decision & justification:** «React Router в декларативном режиме, товары на /, корзина на /cart.» Reason: «React Router уже знаком по прошлому заданию.»
+- **Concepts explained:** None this step.
+- **TODO:** One-line reason for React Router; decide what the summary shows on every page and what the `/cart` page shows; then the student adds the routes.
+
+## 2026-12-26 — Small summary on every page, full cart on `/cart`
+
+- **Did:** Decided what the summary and the cart page show. No code yet.
+- **Options considered:** Small summary and full page vs full summary everywhere vs full summary hidden on `/cart`. Criteria: Feature 4 on both pages, repeated content and screen reader regions, space above the products, what has to be reworked, who calls `getCartTotals`.
+- **Decision & justification:** Small summary, full page. In the student's words:
+  - «счетчик и сумма в шапке на обеих страницах»; «строки только на /cart, счетчик и сумма только в сводке.»
+  - «сводка занимает две короткие строки, сколько бы товаров ни было. Полная с 10 позициями отодвинула бы товары вниз.»
+  - The regions have different names: «Cart summary» and the heading «Cart».
+  - `getCartTotals` is called by both: «сводка берет quantity и total, страница lines. Правило о пропавших товарах общее, поэтому данные не разойдутся.»
+- **Concepts explained:** None this step.
+- **TODO:** Student adds the routes, `CartPage`, the smaller `CartSummary` and tests. The reason for React Router is still owed.
+
+## 2026-12-26 — Routes and cart page implemented
+
+- **Did:** The student added React Router: `BrowserRouter` in `main.tsx`, routes `/`, `/cart` and a "Page not found" page in `App`, a navigation menu, `ProductsPage`, `CartPage` and the shared `ProductsError`. `CartSummary` now shows only the count and the total and sits in the header outside `Routes`. Tests moved or added: the cart row buttons on `CartPage`, the summary surviving navigation, one request to the API while navigating, an unknown address. Reviewed; all 83 tests, lint, format and build pass; coverage is 100%.
+- **Options considered:** Follows the router and the "small summary, full page" decisions.
+- **Decision & justification:** Covered by the earlier entries. The reason for React Router was asked for again and is still owed. Chosen in code: an empty cart on `/cart` links back to the products; an error on `/cart` has the same retry button as the product list.
+- **Concepts explained:** Components outside `Routes` are not unmounted on navigation; `MemoryRouter` opens any address in tests.
+- **TODO:** The two owed reasons (React Router, validating the saved cart) are now given and added to their entries. Next: the E2E scope and structure.
+
+## 2026-12-26 — End of session: open decisions
+
+- **Did:** Finished the Context vs store rationale, the theme, the routes and the cart page with unit tests. Stopped for the day.
+- **E2E scope (which journeys beyond the required ones):** Deferred by student — candidates and criteria presented, to be decided next session.
+- **E2E network (stubbed or real API) and structure of the specs:** Unresolved (not student's call) — not reached yet.
+- **TODO:** Start the next session with the E2E scope, then the network and the structure. Later: keyboard focus after "Retry" and "Remove", styles, deployment (including refreshing `/cart` on the deployed site).
