@@ -14,8 +14,11 @@ beforeEach(() => {
   fetchMock.mockReset();
   fetchMock.mockImplementation(() => Promise.resolve(Response.json([product])));
   vi.stubGlobal('fetch', fetchMock);
+  vi.stubGlobal('matchMedia', () => ({ matches: false }));
   useProductsStore.setState(useProductsStore.getInitialState(), true);
   useCartStore.setState(useCartStore.getInitialState(), true);
+  localStorage.clear();
+  delete document.documentElement.dataset.theme;
 });
 
 afterEach(() => {
@@ -39,6 +42,14 @@ describe('App', () => {
 
     expect(screen.getByText('Items: 2')).toBeInTheDocument();
     expect(screen.getByText('Total: $219.90')).toBeInTheDocument();
+  });
+
+  it('switches the theme of the page', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole('checkbox', { name: 'Dark theme' }));
+
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
   });
 
   it('sends one request in StrictMode', async () => {
