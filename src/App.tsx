@@ -1,7 +1,11 @@
 import { useEffect } from 'react';
+import { Route, Routes } from 'react-router';
 import { CartSummary } from './components/CartSummary/CartSummary';
-import { ProductList } from './components/ProductList/ProductList';
+import { Navigation } from './components/Navigation/Navigation';
 import { ThemeToggle } from './components/ThemeToggle/ThemeToggle';
+import { CartPage } from './pages/CartPage/CartPage';
+import { NotFoundPage } from './pages/NotFoundPage/NotFoundPage';
+import { ProductsPage } from './pages/ProductsPage/ProductsPage';
 import { useProductsStore } from './store/productsStore';
 import { ThemeProvider } from './theme/ThemeProvider';
 
@@ -16,12 +20,16 @@ export function App() {
     <ThemeProvider>
       <header>
         <h1>Mini-shop</h1>
+        <Navigation />
+        <CartSummary />
         <ThemeToggle />
       </header>
       <main>
-        <CartSummary />
-        <h2>Products</h2>
-        <ProductList />
+        <Routes>
+          <Route path="/" element={<ProductsPage />} />
+          <Route path="/cart" element={<CartPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
       </main>
     </ThemeProvider>
   );

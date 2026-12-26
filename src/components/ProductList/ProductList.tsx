@@ -1,20 +1,13 @@
 import { useProductsStore } from '../../store/productsStore';
 import { ProductCard } from '../ProductCard/ProductCard';
+import { ProductsError } from '../ProductsError/ProductsError';
 
 export function ProductList() {
   const products = useProductsStore((state) => state.products);
   const status = useProductsStore((state) => state.status);
-  const loadProducts = useProductsStore((state) => state.loadProducts);
 
   if (status === 'error') {
-    return (
-      <div role="alert">
-        <p>Failed to load products</p>
-        <button type="button" onClick={loadProducts}>
-          Retry
-        </button>
-      </div>
-    );
+    return <ProductsError />;
   }
 
   if (status !== 'success') {
