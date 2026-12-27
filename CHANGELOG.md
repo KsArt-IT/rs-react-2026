@@ -349,3 +349,47 @@
 - **Concepts explained:** Automatic fixtures; assertions that wait on their own.
 - **Student's explanation:** Why the expected total is a ready string: «готовая строка - это ответ, полученный независимо от кода»; «Если тест считает так же, как приложение, он сравнивает код с самим собой, и общая ошибка есть с обеих сторон.»
 - **TODO:** Styles, then deployment. Keyboard focus after "Retry" and "Remove", suggested earlier by the assistant, is dropped from the plan: moving focus needs `element.focus()`, and the task allows direct DOM access only for the theme attribute. It stays a known limitation.
+
+## 2026-12-27 — Layout: the whole header is sticky
+
+- **Did:** Decided what stays on screen while scrolling. No styles yet.
+- **Options considered:** The whole header sticky vs only the summary (at the top or in a corner). Criteria: height on a phone, what the buyer needs at hand, covering the "Add to cart" buttons, how `sticky` depends on the parent. Reading: MDN `position`.
+- **Decision & justification:** The whole header, compact, two rows on a phone. In the student's words:
+  - At hand while scrolling: «количество, сумма и переход в корзину.»
+  - «блок в углу закрывал бы кнопки "Add to cart" под собой.»
+  - «сводка внутри <header> прилипала бы только в его пределах, шапка уезжает, и сводка вместе с ней.»
+  - Expected height: about 90–100 px on a phone and 60 px on a wide screen, to be measured.
+- **Concepts explained:** `scroll-padding-top` keeps a focused element from hiding under a sticky header.
+- **TODO:** Student writes the styles in CSS Modules; then deployment.
+
+## 2026-12-27 — Styles implemented
+
+- **Did:** The student wrote the styles in CSS Modules: a sticky header, a grid of product cards, cart rows, the menu, colours for both themes. Reviewed in a real browser at 320, 375 and 1280 px in both themes: the header is 92 px high on a phone and 64 px on a wide screen, and its height does not change when the first product is added; no horizontal scrolling; a focused button in the list does not hide under the header; buttons are at least 40 px. All 83 unit tests, 5 E2E tests, lint and format pass.
+- **Options considered:** Follows the sticky header decision.
+- **Decision & justification:** Covered by the layout entry. Chosen in code: the header stops being sticky on screens lower than 30rem.
+- **Concepts explained:** None this step.
+- **TODO:** After scrolling the product list and opening a long cart, the page stays scrolled down. The student decides whether to fix it; then deployment.
+
+## 2026-12-27 — Scroll position on navigation: known limitation
+
+- **Did:** Decided what to do about a long cart opening scrolled down after the product list was scrolled. No code changed.
+- **Options considered:** Leave it vs `window.scrollTo` on a `pathname` change vs `<ScrollRestoration />` (needs a data router). Criteria: how often a buyer meets it, what the "Back" button should do, the rule about direct DOM access, how much to change.
+- **Decision & justification:** Leave it as a known limitation. In the student's words: «переделывать немного, но рисковать не будем, оставим как ограничение.»
+- **Concepts explained:** In a single-page app the browser keeps the scroll position because the document does not change.
+- **TODO:** Deployment and the Pull Request.
+
+## 2026-12-27 — Refreshing `/cart` on the deployed site: open problem
+
+- **Did:** Checked the build under the deployment sub-path: navigation works. Found that refreshing `/cart` on GitHub Pages would open `404.html`, which is a copy of the routing task app. No code changed.
+- **Options considered:** `HashRouter`, a copy of `index.html` for `/cart`, a shared `404.html` in `main`, a known limitation.
+- **Decision & justification:** Unresolved (not student's call) — the student objected that the problem was reported too late. During the router decision the assistant only asked what happens on refresh and postponed the topic until deployment; it did not say that the page would break and did not check the deployment workflow.
+- **Concepts explained:** GitHub Pages looks for a real file at each address and knows nothing about client-side routes.
+- **TODO:** Student chooses the fix before the push.
+
+## 2026-12-27 — Address format: `HashRouter`
+
+- **Did:** The student replaced `BrowserRouter` with `HashRouter` in `main.tsx`, removed `basename` and updated the address check in `e2e/cart.spec.ts`. Reviewed on a local server that behaves like GitHub Pages (a sub-path and 404 for missing files): moving to the cart, refreshing `/#/cart`, "Back", opening `/#/cart` directly and an unknown address after `#` all work.
+- **Options considered:** `HashRouter` vs a copy of `index.html` for `/cart` vs a shared `404.html` in `main` vs a known limitation. Criteria: what F5 on the cart shows, what has to change, an unknown address, use in later tasks. Reading: React Router `HashRouter`, GitHub Pages custom 404.
+- **Decision & justification:** «выбираю /#/cart». The student gave no reason yet — justification still owed. Closes the open problem in the previous entry.
+- **Concepts explained:** The browser does not send the part after `#` to the server, so the server always returns `index.html`.
+- **TODO:** Commit, push, check CI and the deployed site, open the Pull Request into `state-management`.
