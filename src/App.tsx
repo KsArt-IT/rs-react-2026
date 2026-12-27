@@ -8,6 +8,7 @@ import { NotFoundPage } from './pages/NotFoundPage/NotFoundPage';
 import { ProductsPage } from './pages/ProductsPage/ProductsPage';
 import { useProductsStore } from './store/productsStore';
 import { ThemeProvider } from './theme/ThemeProvider';
+import styles from './App.module.css';
 
 export function App() {
   const loadProducts = useProductsStore((state) => state.loadProducts);
@@ -18,13 +19,13 @@ export function App() {
 
   return (
     <ThemeProvider>
-      <header>
-        <h1>Mini-shop</h1>
+      <header className={styles.header}>
+        <h1 className={styles.title}>Mini-shop</h1>
+        <ThemeToggle />
         <Navigation />
         <CartSummary />
-        <ThemeToggle />
       </header>
-      <main>
+      <main className={styles.main}>
         <Routes>
           <Route path="/" element={<ProductsPage />} />
           <Route path="/cart" element={<CartPage />} />

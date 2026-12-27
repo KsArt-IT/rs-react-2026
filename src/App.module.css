@@ -1,0 +1,38 @@
+.header {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  min-height: var(--header-height);
+  padding: 0.5rem max(1rem, (100% - var(--page-width)) / 2);
+  border-bottom: 1px solid var(--color-border);
+  background-color: var(--color-background);
+}
+
+.title {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+
+.main {
+  max-width: calc(var(--page-width) + 2rem);
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+@media (min-width: 40rem) {
+  .header {
+    grid-template-columns: auto 1fr auto auto;
+    column-gap: 1.5rem;
+  }
+}
+
+@media (max-height: 30rem) {
+  .header {
+    position: static;
+  }
+}

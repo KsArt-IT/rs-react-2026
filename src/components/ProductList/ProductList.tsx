@@ -1,6 +1,7 @@
 import { useProductsStore } from '../../store/productsStore';
 import { ProductCard } from '../ProductCard/ProductCard';
 import { ProductsError } from '../ProductsError/ProductsError';
+import styles from './ProductList.module.css';
 
 export function ProductList() {
   const products = useProductsStore((state) => state.products);
@@ -19,9 +20,9 @@ export function ProductList() {
   }
 
   return (
-    <ul>
+    <ul className={styles.list}>
       {products.map((product) => (
-        <li key={product.id}>
+        <li key={product.id} className={styles.item}>
           <ProductCard product={product} />
         </li>
       ))}

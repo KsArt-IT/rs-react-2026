@@ -1,5 +1,6 @@
 .switch {
   position: relative;
+  justify-self: end;
   width: 2.75rem;
   height: 1.5rem;
   margin: 0;
@@ -33,6 +34,12 @@
 .switch:focus-visible {
   outline: 2px solid currentcolor;
   outline-offset: 2px;
+}
+
+@media (min-width: 40rem) {
+  .switch {
+    justify-self: start;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

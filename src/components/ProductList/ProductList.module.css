@@ -1,0 +1,12 @@
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(10rem, 20%), 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style-type: '';
+}
+
+.item {
+  display: grid;
+}

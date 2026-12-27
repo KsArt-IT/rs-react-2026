@@ -1,0 +1,19 @@
+.navigation {
+  display: flex;
+  gap: 1rem;
+}
+
+.navigation a {
+  padding: 0.375rem 0;
+  border-bottom: 2px solid transparent;
+  text-decoration: none;
+}
+
+.navigation a:hover {
+  border-bottom-color: var(--color-control-border);
+}
+
+.navigation a[aria-current='page'] {
+  border-bottom-color: currentcolor;
+  color: var(--color-text);
+}

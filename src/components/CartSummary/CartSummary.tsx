@@ -2,6 +2,7 @@ import { useCartStore } from '../../store/cartStore';
 import { getCartTotals } from '../../store/getCartTotals';
 import { useProductsStore } from '../../store/productsStore';
 import { formatPrice } from '../../utils/formatPrice';
+import styles from './CartSummary.module.css';
 
 export function CartSummary() {
   const items = useCartStore((state) => state.items);
@@ -15,9 +16,11 @@ export function CartSummary() {
   const pendingTotal = status === 'error' ? 'unavailable' : 'Loading…';
 
   return (
-    <section aria-label="Cart summary">
+    <section aria-label="Cart summary" className={styles.summary}>
       <output>{count === 0 ? 'Cart is empty' : `Items: ${count}`}</output>
-      {count > 0 && <p>Total: {isLoaded ? formatPrice(total) : pendingTotal}</p>}
+      {count > 0 && (
+        <p className={styles.total}>Total: {isLoaded ? formatPrice(total) : pendingTotal}</p>
+      )}
     </section>
   );
 }

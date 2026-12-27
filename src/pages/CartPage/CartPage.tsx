@@ -4,6 +4,7 @@ import { ProductsError } from '../../components/ProductsError/ProductsError';
 import { useCartStore } from '../../store/cartStore';
 import { getCartTotals } from '../../store/getCartTotals';
 import { useProductsStore } from '../../store/productsStore';
+import styles from './CartPage.module.css';
 
 export function CartPage() {
   return (
@@ -39,7 +40,7 @@ function CartContent() {
   }
 
   return (
-    <ul>
+    <ul className={styles.list}>
       {lines.map((line) => (
         <li key={line.product.id}>
           <CartRow line={line} />
