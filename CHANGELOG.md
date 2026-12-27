@@ -390,6 +390,22 @@
 
 - **Did:** The student replaced `BrowserRouter` with `HashRouter` in `main.tsx`, removed `basename` and updated the address check in `e2e/cart.spec.ts`. Reviewed on a local server that behaves like GitHub Pages (a sub-path and 404 for missing files): moving to the cart, refreshing `/#/cart`, "Back", opening `/#/cart` directly and an unknown address after `#` all work.
 - **Options considered:** `HashRouter` vs a copy of `index.html` for `/cart` vs a shared `404.html` in `main` vs a known limitation. Criteria: what F5 on the cart shows, what has to change, an unknown address, use in later tasks. Reading: React Router `HashRouter`, GitHub Pages custom 404.
-- **Decision & justification:** «выбираю /#/cart». The student gave no reason yet — justification still owed. Closes the open problem in the previous entry.
+- **Decision & justification:** «выбираю /#/cart». Reason: «HashRouter проще всего, не нужно менять сборку.» Closes the open problem in the previous entry.
 - **Concepts explained:** The browser does not send the part after `#` to the server, so the server always returns `index.html`.
 - **TODO:** Commit, push, check CI and the deployed site, open the Pull Request into `state-management`.
+
+## 2026-12-27 — Deployed
+
+- **Did:** The student pushed the branch; CI and the deployment passed. Live: https://ksart-it.github.io/rs-react-2026/state-management/. Checked on the live site in a browser: adding a product, moving to the cart, refreshing `/#/cart` (the cart and the total stay), the theme after a refresh, no console errors.
+- **Options considered:** None this step.
+- **Decision & justification:** None this step.
+- **Concepts explained:** None this step.
+- **TODO:** Open the Pull Request into `state-management` with the live link.
+
+## 2026-12-27 — Decision points reviewed before the Pull Request
+
+- **Did:** Compared the log with the decision points of the task.
+- **Settled, with the student's reasons:** state library, store shape, Context vs store, cart persistence, router, unit testing strategy, E2E scope, network and structure.
+- **Reasons never asked for — Unresolved (not student's call):** a quantity of 0 or less removes the item; the runtime check of the products response; `error` when every product in the response is invalid.
+- **Known limitations:** a long cart opens scrolled down after the product list was scrolled; keyboard focus is lost after "Retry" and "Remove"; a dark theme may flash light on load.
+- **TODO:** Open the Pull Request into `state-management`.
