@@ -303,3 +303,49 @@
 - **E2E scope (which journeys beyond the required ones):** Deferred by student — candidates and criteria presented, to be decided next session.
 - **E2E network (stubbed or real API) and structure of the specs:** Unresolved (not student's call) — not reached yet.
 - **TODO:** Start the next session with the E2E scope, then the network and the structure. Later: keyboard focus after "Retry" and "Remove", styles, deployment (including refreshing `/cart` on the deployed site).
+
+## 2026-12-27 — E2E scope: five journeys
+
+- **Did:** Chose the journeys for the Playwright specs. No specs yet.
+- **Options considered:** The four required journeys plus five candidates: reload, removing a product, API error and retry, opening `/cart` directly, an unknown address. Criteria: what is not real in the unit test, how bad a failure is for the buyer, what a slow E2E test adds. Reading: Playwright "Best Practices".
+- **Decision & justification:** In the student's words:
+  - Add a product: «Это главный путь покупателя и если он сломан, магазин бесполезен»; includes a repeated click, different products and the total.
+  - Change the quantity: «Проверяет связь двух частей, кнопки стоят на /cart, а счётчик и сумма - в шапке.»
+  - The cart survives navigation: «Прямо закрывает требование Feature 4.»
+  - The cart survives a reload on `/cart`: «В unit-тесте мы сами вызываем rehydrate() в том же процессе, здесь браузер действительно выгружает страницу, и приложение стартует с нуля, память пуста, корзину можно взять только из localStorage.»
+  - Switch the theme: «проверить, что фон действительно изменился, перезагрузить и проверить ещё раз.»
+  - Not chosen: removing a product, API error and retry, an unknown address. They are covered by unit tests; the student did not comment on leaving them out.
+- **Concepts explained:** None this step.
+- **TODO:** Decide whether E2E stubs the API or uses the real one, then the structure of the specs.
+
+## 2026-12-27 — E2E network: the API is stubbed with `page.route`
+
+- **Did:** Decided where the E2E specs get the products. No specs yet.
+- **Options considered:** Stub the API vs the real API vs a mix with one test against the real API. Criteria: how the test knows the prices, what happens in CI when FakeStore is unavailable, what a stub does not notice, images from another server. Reading: Playwright "Mock APIs", "Best Practices".
+- **Decision & justification:** `page.route` in all tests. In the student's words: «E2E должны проверять мой код, а не чужой сервер.»
+  - «Цены, с подменой их задает сам тест.»
+  - «CI, с подменой красный тест говорит о проблеме в коде.»
+  - Images: «в подмене поставлю картинку прямо в данных, без сети.»
+- **Concepts explained:** The cost of a stub: if the real API changes its format, the specs stay green, while the app shows an error because `isProduct` rejects every product.
+- **TODO:** Decide the structure of the specs; then the student writes them.
+
+## 2026-12-27 — E2E structure: small helpers, two files, a fixture for the API
+
+- **Did:** Decided how the Playwright specs are organised. No specs yet.
+- **Options considered:** Inline locators vs a page object vs small helper functions; one file vs files by topic; the API stub in `beforeEach`, a helper or a fixture. Criteria: how often a locator repeats, how many places change with a label, whether a test reads clearly, how not to forget the stub, a clean `localStorage`. Reading: Playwright "Page object models", "Fixtures", "Isolation".
+- **Decision & justification:** Small helpers for repeated actions, `cart.spec.ts` and `theme.spec.ts`, the stub in `e2e/fixtures.ts`. In the student's words:
+  - «"Add to cart" нужен в 4 тестах из 5, сводка тоже в 4, ссылка "Cart" в 3»; a changed label means one edit.
+  - «addToCart(page, 'Backpack') и openCart(page) ясны без перехода в другой файл»; «Page object для пяти тестов лишний.»
+  - «по имени файла сразу видно, что сломалось. Помощники лежат в cart.spec.ts: теме они не нужны.»
+  - Clean storage: «ничего делать не нужно, Playwright дает каждому тесту новый контекст браузера со своим хранилищем.»
+- **Concepts explained:** None this step.
+- **TODO:** Student writes `e2e/fixtures.ts`, `cart.spec.ts` and `theme.spec.ts` and replaces the starter `example.spec.ts`.
+
+## 2026-12-27 — E2E specs implemented
+
+- **Did:** The student wrote `e2e/fixtures.ts`, `e2e/cart.spec.ts` (4 tests) and `e2e/theme.spec.ts` (1 test), removed the starter `example.spec.ts` and added `e2e` to the type check in `tsconfig.json`. Reviewed; all 5 E2E tests pass headlessly against the built app; 83 unit tests, lint, format and type check pass.
+- **Options considered:** Follows the E2E scope, network and structure decisions.
+- **Decision & justification:** Covered by the earlier entries. Chosen in code: the API stub is an automatic fixture that also counts requests, so the navigation test checks that products are loaded once; the system theme is fixed with `emulateMedia`.
+- **Concepts explained:** Automatic fixtures; assertions that wait on their own.
+- **Student's explanation:** Why the expected total is a ready string: «готовая строка - это ответ, полученный независимо от кода»; «Если тест считает так же, как приложение, он сравнивает код с самим собой, и общая ошибка есть с обеих сторон.»
+- **TODO:** Styles, then deployment. Keyboard focus after "Retry" and "Remove", suggested earlier by the assistant, is dropped from the plan: moving focus needs `element.focus()`, and the task allows direct DOM access only for the theme attribute. It stays a known limitation.
