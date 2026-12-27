@@ -6,7 +6,7 @@ const addToCart = (page: Page, title: string) =>
 
 const openCart = async (page: Page) => {
   await page.getByRole('link', { name: 'Cart' }).click();
-  await expect(page).toHaveURL('/cart');
+  await expect(page).toHaveURL('/#/cart');
 };
 
 const getSummary = (page: Page) => page.getByRole('region', { name: 'Cart summary' });
