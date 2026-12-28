@@ -1,20 +1,37 @@
-/**
- * Placeholder starting point.
- *
- * This is a coaching starter, not a finished app. Do NOT ask the AI to build the
- * whole Mini-shop here — read docs/TASK.md, plan the approach with your assistant, and
- * build it in small, understood steps. Replace this component as you go, and
- * record each decision in CHANGELOG.md.
- */
+import { useEffect } from 'react';
+import { Route, Routes } from 'react-router';
+import { CartSummary } from './components/CartSummary/CartSummary';
+import { Navigation } from './components/Navigation/Navigation';
+import { ThemeToggle } from './components/ThemeToggle/ThemeToggle';
+import { CartPage } from './pages/CartPage/CartPage';
+import { NotFoundPage } from './pages/NotFoundPage/NotFoundPage';
+import { ProductsPage } from './pages/ProductsPage/ProductsPage';
+import { useProductsStore } from './store/productsStore';
+import { ThemeProvider } from './theme/ThemeProvider';
+import styles from './App.module.css';
+
 export function App() {
+  const loadProducts = useProductsStore((state) => state.loadProducts);
+
+  useEffect(() => {
+    loadProducts();
+  }, [loadProducts]);
+
   return (
-    <main>
-      <h1>Mini-shop — start here</h1>
-      <p>
-        Open <code>docs/TASK.md</code> for the requirements, then work through them with your AI
-        assistant as a coach (see <code>AGENTS.md</code>). Log every decision in{' '}
-        <code>CHANGELOG.md</code>.
-      </p>
-    </main>
+    <ThemeProvider>
+      <header className={styles.header}>
+        <h1 className={styles.title}>Mini-shop</h1>
+        <ThemeToggle />
+        <Navigation />
+        <CartSummary />
+      </header>
+      <main className={styles.main}>
+        <Routes>
+          <Route path="/" element={<ProductsPage />} />
+          <Route path="/cart" element={<CartPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </main>
+    </ThemeProvider>
   );
 }
